@@ -1,0 +1,36 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": [
+    "sin1"
+  ],
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "{gas,html,sql}/**",
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/exec"
+    },
+    {
+      "source": "/exec",
+      "destination": "/api/exec"
+    },
+    {
+      "source": "/dev",
+      "destination": "/api/exec"
+    },
+    {
+      "source": "/berkas/:id",
+      "destination": "/api/berkas?id=:id"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "1 17 * * *"
+    }
+  ]
+}

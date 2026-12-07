@@ -1,0 +1,14 @@
+{
+  "name": "aplikasi-jamaah",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplikasi Jamaah Desa Candi Badut - versi Vercel + Neon (PostgreSQL)",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "dev": "node alat/server-lokal.js",
+    "uji": "node alat/uji.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
