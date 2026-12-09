@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (h.k === 'html') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      return res.end(halamanPenuh(h.isi, h.judul, h.meta, daftarFungsi()));
+      return res.end(halamanPenuh(h.isi, h.judul, h.meta, daftarFungsi(), { operator: e.parameter.mode === 'operator' }));
     }
     if (h.k === 'teks') {
       res.setHeader('Content-Type', (h.tipe || 'text/plain') + '; charset=utf-8');
