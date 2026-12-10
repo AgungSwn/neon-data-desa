@@ -196,10 +196,15 @@ function _valTerapkanSatu_(shJ, K, j, pilihan, ket) {
 /* ============================================================ UNTUK IMAM */
 
 /** Data halaman imam. kode = kode link kelompok. */
+/** Jamaah yang di data sudah Jeda / Pindah tidak ditampilkan lagi di daftar validasi,
+ *  kecuali masih ada usulan imam yang belum diterapkan admin. */
+function _valTampil_(j) {
+  return !(j.status === 'Jeda' || j.status === 'Pindah') || (j.pilihan && !j.diterapkan);
+}
 function getValidasiKelompok(kode) {
   var kel = _valKelompokDariKode_(kode);
   if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
-  return { kelompok: kel, langsung: _valLangsung_(), daftar: _valJamaah_(kel).map(function (j) {
+  return { kelompok: kel, langsung: _valLangsung_(), daftar: _valJamaah_(kel).filter(_valTampil_).map(function (j) {
     return { id: j.id, nama: j.nama, kategori: j.kategori, gender: j.gender, tempat: j.tempat, tglLahir: j.tglLahir, umur: j.umur,
       status: j.status, pilihan: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, diterapkan: j.diterapkan, riwayat: j.riwayat, kunci: j.id || ('n:' + j.nama) };
   }) };
@@ -249,7 +254,7 @@ function getRekapValidasi(token) {
     urut.push(key);
   });
   semua.forEach(function (j) {
-    var p = per[_valKunci_(j.kelompok)]; if (!p) return;
+    var p = per[_valKunci_(j.kelompok)]; if (!p || !_valTampil_(j)) return;
     p.total++;
     if (!j.pilihan) return;
     p.sudah++;
