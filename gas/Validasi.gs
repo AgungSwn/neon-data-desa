@@ -3,7 +3,7 @@
  *  VALIDASI KEAKTIFAN JAMAAH OLEH IMAM KELOMPOK
  *
  *  - Imam kelompok membuka link khusus kelompoknya:  /exec?mode=validasi&k=KODE
- *    lalu memilih Aktif / Jeda / Pindah di samping tiap nama.
+ *    lalu memilih Aktif / Pasif / Jeda / Pindah di samping tiap nama.
  *  - Pilihan imam disimpan di sheet "Validasi" sebagai USULAN.
  *    Kolom Keaktifan di sheet Jamaah baru berubah setelah admin menekan "Terapkan"
  *    (kecuali admin menyalakan "Terapkan langsung").
@@ -14,7 +14,7 @@
  */
 var VAL_SHEET_ = 'Validasi';
 var VAL_HEADER_ = ['ID Jamaah', 'Nama', 'Kelompok', 'Pilihan', 'Keterangan', 'Oleh', 'Waktu', 'Diterapkan'];
-var VAL_KE_KEAKTIFAN_ = { Aktif: 'Aktif', Jeda: 'Jeda', Pindah: 'Pindah' };
+var VAL_KE_KEAKTIFAN_ = { Aktif: 'Aktif', Pasif: 'Pasif', Jeda: 'Jeda', Pindah: 'Pindah' };
 var VAL_URUT_KAT_ = ['bapak bapak', 'ibu ibu', 'muda mudi', 'remaja', 'pra remaja', 'cabe rawit', 'paud', 'baby'];
 
 (function () {
@@ -89,7 +89,8 @@ function _valTglIndo_(d) {
 }
 function _valStatusTampil_(keaktifan) {
   var v = String(keaktifan || '').trim().toLowerCase();
-  if (v === 'jeda' || v === 'pasif') return 'Jeda';
+  if (v === 'pasif') return 'Pasif';
+  if (v === 'jeda') return 'Jeda';
   if (v === 'pindah') return 'Pindah';
   return 'Aktif';
 }
@@ -171,7 +172,7 @@ function getValidasiKelompok(kode) {
   }) };
 }
 
-/** Simpan pilihan imam. pilihan: Aktif | Jeda | Pindah | '' (batal). */
+/** Simpan pilihan imam. pilihan: Aktif | Pasif | Jeda | Pindah | '' (batal). */
 function simpanValidasi(kode, kunci, pilihan, ket, oleh) {
   var kel = _valKelompokDariKode_(kode);
   if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
@@ -206,7 +207,7 @@ function getRekapValidasi(token) {
   var kode = _valPastikanKode_(), semua = _valJamaah_(''), per = {}, urut = [];
   _valDaftarKelompok_().forEach(function (k) {
     var key = _valKunci_(k);
-    per[key] = { kelompok: k, kode: (kode[key] || {}).kode || '', total: 0, sudah: 0, aktif: 0, jeda: 0, pindah: 0, menunggu: [] };
+    per[key] = { kelompok: k, kode: (kode[key] || {}).kode || '', total: 0, sudah: 0, aktif: 0, pasif: 0, jeda: 0, pindah: 0, menunggu: [] };
     urut.push(key);
   });
   semua.forEach(function (j) {

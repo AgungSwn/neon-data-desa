@@ -23,7 +23,7 @@
   .bar i{display:block;height:100%;background:var(--emas)}
   .lencana{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
   .lencana span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:9px}
-  .a{background:var(--hijau-l);color:var(--hijau)} .j{background:var(--kuning-l);color:var(--kuning)} .p{background:var(--merah-l);color:var(--merah)} .m{background:#e9f0f3;color:var(--biru)}
+  .a{background:var(--hijau-l);color:var(--hijau)} .s{background:#e0e7ff;color:#4338ca} .j{background:var(--kuning-l);color:var(--kuning)} .p{background:var(--merah-l);color:var(--merah)} .m{background:#e9f0f3;color:var(--biru)}
   .link{font-size:12px;word-break:break-all;background:#f7fafb;border:1px dashed var(--garis);border-radius:8px;padding:6px 8px;color:var(--biru2);margin-bottom:8px}
   .aksi{display:flex;gap:6px;flex-wrap:wrap}
   button,.btn{border:1px solid var(--garis);background:#fff;color:var(--biru);border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
@@ -38,7 +38,7 @@
   td.kecil{font-size:12px;color:var(--redup)}
   .sub td{background:var(--biru);color:#fff;font-weight:700;border-left:5px solid var(--emas)}
   .st{font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;white-space:nowrap}
-  .st.Aktif{background:var(--hijau-l);color:var(--hijau)} .st.Jeda{background:var(--kuning-l);color:var(--kuning)} .st.Pindah{background:var(--merah-l);color:var(--merah)}
+  .st.Aktif{background:var(--hijau-l);color:var(--hijau)} .st.Pasif{background:#e0e7ff;color:#4338ca} .st.Jeda{background:var(--kuning-l);color:var(--kuning)} .st.Pindah{background:var(--merah-l);color:var(--merah)}
   .kosong{padding:24px;text-align:center;color:var(--redup)}
   .masuk{max-width:360px;margin:40px auto;background:#fff;border-radius:16px;padding:20px;border-top:5px solid var(--emas)}
   .masuk input{width:100%;padding:12px;border:1px solid var(--garis);border-radius:10px;font-size:15px;margin:10px 0}
@@ -84,10 +84,10 @@
     r.kelompok.forEach(function (k, i) {
       tunggu += k.menunggu.length;
       var pr = k.total ? Math.round(k.sudah * 100 / k.total) : 0, l = link(k.kode);
-      var pesan = 'Assalamu\'alaikum. Mohon bantuan validasi keaktifan jamaah Kelompok ' + k.kelompok + '. Buka link ini lalu pilih Aktif / Jeda / Pindah di tiap nama:\n' + l;
+      var pesan = 'Assalamu\'alaikum. Mohon bantuan validasi keaktifan jamaah Kelompok ' + k.kelompok + '. Buka link ini lalu pilih Aktif / Pasif / Jeda / Pindah di tiap nama:\n' + l;
       html += '<div class="kel"><h3>' + esc(k.kelompok) + '</h3><div class="angka">' + k.sudah + ' dari ' + k.total + ' sudah dicek (' + pr + '%)</div>' +
         '<div class="bar"><i style="width:' + pr + '%"></i></div>' +
-        '<div class="lencana"><span class="a">Aktif ' + k.aktif + '</span><span class="j">Jeda ' + k.jeda + '</span><span class="p">Pindah ' + k.pindah + '</span>' +
+        '<div class="lencana"><span class="a">Aktif ' + k.aktif + '</span><span class="s">Pasif ' + k.pasif + '</span><span class="j">Jeda ' + k.jeda + '</span><span class="p">Pindah ' + k.pindah + '</span>' +
         (k.menunggu.length ? '<span class="m">' + k.menunggu.length + ' perubahan menunggu</span>' : '') + '</div>' +
         '<div class="link">' + esc(l) + '</div><div class="aksi">' +
         '<a class="btn wa" target="_blank" href="https://wa.me/?text=' + encodeURIComponent(pesan) + '">Kirim WA</a>' +
@@ -110,7 +110,7 @@
       });
       html += '</tbody></table></div>';
     }
-    html += '<p style="font-size:12.5px;color:var(--redup);margin-top:14px">Setelah diterapkan, kolom Keaktifan di Aplikasi Jamaah ikut berubah. Jamaah berstatus Jeda dan Pindah tidak muncul di daftar presensi.</p>';
+    html += '<p style="font-size:12.5px;color:var(--redup);margin-top:14px">Setelah diterapkan, kolom Keaktifan di Aplikasi Jamaah ikut berubah. Jamaah berstatus Pasif tetap muncul di presensi; Jeda dan Pindah tidak.</p>';
     $('isi').innerHTML = html;
   }
   function muat() {

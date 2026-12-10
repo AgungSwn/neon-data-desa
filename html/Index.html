@@ -759,7 +759,7 @@
                 </div>
                 <div class="col-md-2 ms-auto mb-2 mb-md-0">
                   <select id="filterKeaktifan" class="form-select form-select-sm" onchange="filterTabelFull()">
-                    <option value="">Semua keaktifan</option><option>Aktif</option><option>Jeda</option><option>Pindah</option>
+                    <option value="">Semua keaktifan</option><option>Aktif</option><option>Pasif</option><option>Jeda</option><option>Pindah</option>
                   </select>
                 </div>
                 <div class="col-md-4">
@@ -2644,7 +2644,7 @@
           tr.className = 'data-row-full';
           let ka = row.keaktifan || 'Aktif';
           tr.setAttribute('data-keaktifan', ka);
-          let kaBadge = ka === 'Aktif' ? '' : ' <span class="badge rounded-pill ' + (ka === 'Jeda' ? 'text-bg-warning' : 'text-bg-secondary') + ' ms-1">' + ka + '</span>' +
+          let kaBadge = ka === 'Aktif' ? '' : ' <span class="badge rounded-pill ' + (ka === 'Jeda' ? 'text-bg-warning' : ka === 'Pasif' ? 'text-bg-info' : 'text-bg-secondary') + ' ms-1">' + ka + '</span>' +
             (row.ketKeaktifan ? '<div class="small text-muted fst-italic">' + String(row.ketKeaktifan).replace(/</g, '&lt;') + '</div>' : '');
           tr.innerHTML = `
             <td class="text-center">${index + 1}</td>
@@ -12263,12 +12263,13 @@ document.addEventListener('change', function(e) {
       <div class="text-muted small mb-3" id="kaNama"></div>
       <div class="d-flex gap-2 mb-3" id="kaPilihan">
         <input type="radio" class="btn-check" name="kaOpsi" id="kaA" value="Aktif"><label class="btn btn-outline-success flex-fill" for="kaA">Aktif</label>
+        <input type="radio" class="btn-check" name="kaOpsi" id="kaS" value="Pasif"><label class="btn btn-outline-primary flex-fill" for="kaS">Pasif</label>
         <input type="radio" class="btn-check" name="kaOpsi" id="kaJ" value="Jeda"><label class="btn btn-outline-warning flex-fill" for="kaJ">Jeda</label>
         <input type="radio" class="btn-check" name="kaOpsi" id="kaP" value="Pindah"><label class="btn btn-outline-secondary flex-fill" for="kaP">Pindah</label>
       </div>
       <label class="form-label small fw-semibold" for="kaKet">Keterangan</label>
       <textarea id="kaKet" class="form-control" rows="2" placeholder="mis. Kuliah di Surabaya s/d 2027 · Pindah ke Desa Sukun"></textarea>
-      <div class="small text-muted mt-2">Jeda dan Pindah tidak muncul di daftar presensi dan tidak dihitung wajib hadir di laporan.</div>
+      <div class="small text-muted mt-2">Pasif tetap muncul di presensi. Jeda dan Pindah tidak muncul di daftar presensi dan tidak dihitung wajib hadir di laporan.</div>
       <div class="d-flex gap-2 justify-content-end mt-3">
         <button type="button" class="btn btn-outline-secondary" onclick="tutupKeaktifan()">Batal</button>
         <button type="button" class="btn btn-success" id="kaSimpan" onclick="simpanKeaktifan()">Simpan</button>
@@ -12286,7 +12287,7 @@ document.addEventListener('change', function(e) {
         aktif = row;
         $('kaNama').textContent = row.nama + (row.kelompok ? ' · ' + row.kelompok : '');
         var v = row.keaktifan || 'Aktif';
-        ({ Aktif: $('kaA'), Jeda: $('kaJ'), Pindah: $('kaP') }[v] || $('kaA')).checked = true;
+        ({ Aktif: $('kaA'), Pasif: $('kaS'), Jeda: $('kaJ'), Pindah: $('kaP') }[v] || $('kaA')).checked = true;
         $('kaKet').value = row.ketKeaktifan || '';
         sinkronKet();
         $('kaLatar').style.display = 'flex';

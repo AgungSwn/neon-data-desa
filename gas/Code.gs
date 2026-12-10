@@ -6015,7 +6015,7 @@ function cariInfoDapukan(q) {
 // Disimpan di kolom "Keaktifan" & "Keterangan Keaktifan" (dibuat otomatis di ujung sheet Jamaah).
 // Kosong = Aktif. Jeda & Pindah tidak muncul di daftar presensi dan tidak dihitung wajib hadir.
 // =====================================================================
-var KEAKTIFAN_ = ['Aktif', 'Jeda', 'Pindah'];
+var KEAKTIFAN_ = ['Aktif', 'Pasif', 'Jeda', 'Pindah'];   // Pasif tetap muncul di presensi
 function _tidakAktif_(v) { v = String(v || '').trim().toLowerCase(); return v === 'jeda' || v === 'pindah'; }
 function _kolKeaktifan_(sh, buat) {
   var lc = Math.max(1, sh.getLastColumn()), head = sh.getRange(1, 1, 1, lc).getDisplayValues()[0], k = 0, ket = 0;

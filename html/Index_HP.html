@@ -308,7 +308,7 @@
         <select class="in" id="jAcara" onchange="HP.renderJamaah()"><option value="">Acara wajib</option></select>
         <select class="in" id="jDap" onchange="HP.renderJamaah()"><option value="">Dapukan</option></select>
       </div>
-      <select class="in" id="jKa" style="margin:-4px 0 12px" onchange="HP.renderJamaah()"><option value="">Keaktifan</option><option>Aktif</option><option>Jeda</option><option>Pindah</option></select>
+      <select class="in" id="jKa" style="margin:-4px 0 12px" onchange="HP.renderJamaah()"><option value="">Keaktifan</option><option>Aktif</option><option>Pasif</option><option>Jeda</option><option>Pindah</option></select>
       <button class="btn btn-u btn-blok" type="button" style="margin:-4px 0 12px" onclick="HP.pdfJamaah()"><i class="fa-solid fa-file-pdf"></i> Cetak PDF daftar ini</button>
       <div id="jList"><div class="kosong"><span class="muat"></span> Memuat data jamaah...</div></div>
     </section>
@@ -723,7 +723,7 @@ var HP = (function () {
   function kaBadge(r) {
     var k = r.keaktifan || 'Aktif'; if (k === 'Aktif') return '';
     return ' <span style="display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:20px;vertical-align:2px;' +
-      (k === 'Jeda' ? 'background:#fdf1dc;color:#b7791f' : 'background:#eceff2;color:#5f6b73') + '">' + esc(k) + '</span>';
+      (k === 'Jeda' ? 'background:#fdf1dc;color:#b7791f' : k === 'Pasif' ? 'background:#e0e7ff;color:#4338ca' : 'background:#eceff2;color:#5f6b73') + '">' + esc(k) + '</span>';
   }
   function aturKeaktifan(rowIndex, nilai) {
     var r = cariRow(rowIndex); if (!r) return;
@@ -776,12 +776,12 @@ var HP = (function () {
       '<dt>Gender</dt><dd>' + esc(r.gender || '-') + '</dd><dt>Status</dt><dd>' + esc(r.status || '-') + '</dd>' +
       '<dt>Kepala keluarga</dt><dd>' + esc(r.kepalaKeluarga || '-') + '</dd><dt>Tempat, tgl lahir</dt><dd>' + esc(ttl || '-') + '</dd></dl>' +
       '<div class="l" style="font-weight:700;margin-bottom:6px">Keaktifan</div>' +
-      '<div class="chips">' + ['Aktif', 'Jeda', 'Pindah'].map(function (k) {
+      '<div class="chips">' + ['Aktif', 'Pasif', 'Jeda', 'Pindah'].map(function (k) {
         var on = (r.keaktifan || 'Aktif') === k;
         return '<button type="button" class="chip" style="' + (on ? 'background:var(--t2);color:#fff;border-color:var(--t2)' : '') + '" onclick="HP.aturKeaktifan(' + r.rowIndex + ',\'' + k + '\')">' + k + '</button>';
       }).join('') + '</div>' +
       (r.ketKeaktifan ? '<div class="ket" style="margin:4px 0 0;font-style:italic">' + esc(r.ketKeaktifan) + '</div>' : '') +
-      '<div class="ket" style="margin:4px 0 12px">Jeda & Pindah tidak muncul di presensi dan tidak dihitung wajib hadir.</div>' +
+      '<div class="ket" style="margin:4px 0 12px">Pasif tetap muncul di presensi. Jeda & Pindah tidak muncul di presensi dan tidak dihitung wajib hadir.</div>' +
       '<div class="l" style="font-weight:700;margin-bottom:6px">Dapukan</div>' + chipsDari(r.klasifikasi) +
       '<div class="l" style="font-weight:700;margin:12px 0 6px">Acara wajib</div>' + chipsDari(r.acaraWajib) +
       '<div class="baris2" style="margin-top:16px"><button class="btn btn-u" onclick="HP.edit(' + r.rowIndex + ')"><i class="fa-solid fa-pen"></i> Edit</button>' +
