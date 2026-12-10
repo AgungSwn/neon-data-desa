@@ -27,6 +27,8 @@
   h2{position:sticky;top:var(--atas,96px);z-index:4;margin:16px 0 8px;padding:8px 12px;background:var(--biru);color:#fff;border-left:5px solid var(--emas);border-radius:8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
   h2 small{font-weight:500;color:#e8d6b5;font-size:12px}
   .kartu{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:12px;margin-bottom:8px}
+  .kartu.selang{background:#eaf1f5;border-color:#d3e0e7}
+  .kartu.selang .pilih button:not(.on),.kartu.selang .ket{background:#fff}
   .kartu.selesai{border-left:4px solid var(--emas)}
   .atas{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
   .nama{font-weight:700;color:var(--biru);font-size:15.5px}
@@ -58,6 +60,7 @@
   .tombol{width:100%;padding:12px;border:0;border-radius:10px;background:var(--biru);color:#fff;font-weight:700;font-size:15px}
   .bantuan{font-size:12.5px;color:var(--redup);background:#fff;border:1px dashed var(--emas);border-radius:12px;padding:10px 12px;margin:12px 0 4px;line-height:1.5}
   .legenda{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;background:#fff;border:1px solid var(--garis);border-top:3px solid var(--emas);border-radius:12px;padding:10px 12px;margin:12px 0 4px;font-size:13px}
+  .legenda .catat{grid-column:1/-1;border-top:1px dashed var(--emas);padding-top:7px;margin-top:2px;color:var(--merah);font-weight:600;font-size:12.5px}
   .legenda b{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:9px;text-align:center}
   .lA{background:var(--hijau-l);color:var(--hijau)} .lS{background:#e0e7ff;color:#4338ca} .lJ{background:var(--kuning-l);color:var(--kuning)} .lP{background:var(--merah-l);color:var(--merah)}
   .oleh{color:#c9d6dc;font-size:12px;margin-top:6px} .oleh a{color:var(--emas);}
@@ -125,7 +128,7 @@
     var p = j.pilihan, catat = '';
     if (j.diterapkan) catat = '<div class="catatan"><b>Sudah diterapkan admin</b> · ' + esc(j.diterapkan) + '</div>';
     else if (p) catat = '<div class="catatan">Divalidasi' + (j.oleh ? ' oleh ' + esc(j.oleh) : '') + (j.waktu ? ' · ' + esc(j.waktu) : '') + ' · menunggu dicek admin</div>';
-    return '<div class="kartu' + (p ? ' selesai' : '') + '" data-k="' + esc(j.kunci) + '">' +
+    return '<div class="kartu' + (j.no % 2 === 0 ? ' selang' : '') + (p ? ' selesai' : '') + '" data-k="' + esc(j.kunci) + '">' +
       '<div class="atas"><div><div class="nama"><span class="no">' + j.no + '.</span>' + esc(j.nama) + '</div><div class="info">' + esc(info || 'Data lahir belum diisi') + '</div></div>' +
       '<span class="skr ' + j.status + '" title="Status di aplikasi sekarang">Kini: ' + j.status + '</span></div>' +
       '<div class="pilih">' + ['Aktif', 'Pasif', 'Jeda', 'Pindah'].map(function (x) { return '<button data-p="' + x + '"' + (p === x ? ' class="on"' : '') + '>' + x + '</button>'; }).join('') + '</div>' +
@@ -141,7 +144,8 @@
       html += '<h2>' + esc(g.k) + '<small>' + s + ' / ' + g.l.length + ' dicek</small></h2>' + l.map(kartu).join('');
     });
     var legenda = '<div class="legenda"><b class="lA">Aktif</b><span>Tertib / jarang sambung</span><b class="lS">Pasif</b><span>Lama tidak sambung</span>' +
-      '<b class="lJ">Jeda</b><span>Pindah sementara</span><b class="lP">Pindah</b><span>Pindah permanen</span></div>';
+      '<b class="lJ">Jeda</b><span>Pindah sementara</span><b class="lP">Pindah</b><span>Pindah permanen</span>' +
+      '<div class="catat">Status Pasif, Jeda, dan Pindah tidak masuk dalam daftar presensi.</div></div>';
     if (!html) html = '<div class="kosong">' + (filter === 'belum' && !kata ? 'Alhamdulillah, semua jamaah sudah dicek.' : 'Tidak ada nama yang cocok.') + '</div>';
     if (filter === 'semua' && !kata) html = '<div class="bantuan">Tekan <b>Aktif</b>, <b>Pasif</b>, <b>Jeda</b>, atau <b>Pindah</b> di bawah tiap nama. Pilihan langsung tersimpan. Tekan sekali lagi untuk membatalkan. Status jamaah di aplikasi baru berubah setelah dicek admin desa.</div>' + html;
     $('isi').innerHTML = legenda + html;
