@@ -115,6 +115,30 @@
   .dft tr.sub td{background:var(--biru)!important;color:#fff;font-weight:700;font-size:13px;border-left:5px solid var(--emas)}
   .dft .ct{padding:10px 14px;font-size:12px;color:var(--redup)}
   .cetak{display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:var(--biru);color:#fff;font-weight:700;font-size:15px}
+  /* respon saat kursor diarahkan / ditekan */
+  button,.oleh a{cursor:pointer}
+  button{transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s,transform .1s,filter .15s}
+  button:active:not(:disabled){transform:scale(.97)}
+  button:disabled{cursor:not-allowed}
+  @media (hover:hover){
+    .chip button:hover:not(.on){background:#e9f0f3;border-color:var(--biru2)}
+    .chip button.on:hover{filter:brightness(1.15)}
+    .pilih button:hover:not(.on){box-shadow:0 2px 8px #1d3e4f1f;color:var(--biru)}
+    .pilih button[data-p=Aktif]:hover:not(.on){border-color:var(--hijau);background:#f0fdf4}
+    .pilih button[data-p=Pasif]:hover:not(.on){border-color:#4338ca;background:#eef2ff}
+    .pilih button[data-p=Jeda]:hover:not(.on){border-color:var(--kuning);background:#fffbeb}
+    .pilih button[data-p=Pindah]:hover:not(.on){border-color:var(--merah);background:#fef2f2}
+    .pilih button.on:hover{filter:brightness(.96)}
+    .fab:hover{transform:translateY(-2px);box-shadow:0 10px 24px #0005;filter:brightness(1.06)}
+    .tombol:hover:not(:disabled){background:var(--biru2)}
+    .tombol.abu:hover{background:#dde7ec}
+    .cetak:hover{background:var(--biru2);box-shadow:0 4px 14px #1d3e4f40}
+    .pilihkel button:hover{border-color:var(--emas);box-shadow:0 6px 18px #1d3e4f22;transform:translateX(3px);background:#fffdf8}
+    .gd button:hover:not(.on){border-color:var(--biru2);color:var(--biru)}
+    .usul button:hover:not(:disabled){background:var(--merah-l);border-color:var(--merah)}
+    .oleh a:hover{color:#fff}
+    .cari:hover{border-color:#c5d3da}
+  }
   @media print{
     @page{size:A4;margin:14mm 12mm}
     body{background:#fff} .kop,.alat,.fab,.toast,.modal,.legenda,.usul,.bantuan,.cetak{display:none!important}
