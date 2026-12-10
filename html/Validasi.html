@@ -88,6 +88,27 @@
   .form .galat{color:var(--merah);font-size:13px;min-height:18px;margin-bottom:6px}
   .form .baris2{display:flex;gap:8px} .form .baris2 button{flex:1}
   .tombol.abu{background:#eef3f5;color:var(--biru)}
+  .legenda .tambah{grid-column:1/-1;color:#0e7490;font-size:12.5px;font-weight:600;margin-top:-2px}
+  .dft{background:#fff;border:1px solid var(--garis);border-radius:14px;overflow:hidden;margin-top:12px}
+  .dft .dk{padding:14px 14px 10px;border-bottom:2px solid var(--emas)}
+  .dft .dk .t1{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--emas2);font-weight:800}
+  .dft .dk h3{margin:3px 0 2px;color:var(--biru);font-size:18px}
+  .dft .dk div{font-size:12.5px;color:var(--redup)}
+  .dft table{width:100%;border-collapse:collapse;font-size:14px}
+  .dft th{background:#e9f0f3;color:var(--biru);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:8px 10px}
+  .dft td{padding:7px 10px;border-bottom:1px solid var(--garis)}
+  .dft tbody tr:nth-child(even) td{background:#f5f9fb}
+  .dft td.n{width:38px;text-align:center;color:var(--redup)} .dft th.n{text-align:center}
+  .dft tr.sub td{background:var(--biru)!important;color:#fff;font-weight:700;font-size:13px;border-left:5px solid var(--emas)}
+  .dft .ct{padding:10px 14px;font-size:12px;color:var(--redup)}
+  .cetak{display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:var(--biru);color:#fff;font-weight:700;font-size:15px}
+  @media print{
+    @page{size:A4;margin:14mm 12mm}
+    body{background:#fff} .kop,.alat,.fab,.toast,.modal,.legenda,.usul,.bantuan,.cetak{display:none!important}
+    main{padding:0;max-width:none} .dft{border:0;margin:0}
+    .dft th,.dft tr.sub td,.dft tbody tr td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .dft tr{break-inside:avoid} .dft thead{display:table-header-group}
+  }
   .oleh{color:#c9d6dc;font-size:12px;margin-top:6px} .oleh a{color:var(--emas);}
 </style>
 </head>
@@ -107,6 +128,7 @@
     <button data-f="Pasif">Pasif</button>
     <button data-f="Jeda">Jeda</button>
     <button data-f="Pindah">Pindah</button>
+    <button data-f="daftar">Daftar Aktif</button>
   </div>
 </div>
 <main id="isi"><div class="muat"><div class="putar"></div>Memuat data...</div></main>
@@ -135,7 +157,8 @@
 (function () {
   var KODE = new URLSearchParams(location.search).get('k') || '';
   var KAT_LABEL = { 'bapak bapak': 'Bapak-Bapak', 'ibu ibu': 'Ibu-Ibu', 'muda mudi': 'Muda-Mudi', 'remaja': 'Remaja', 'pra remaja': 'Pra Remaja', 'cabe rawit': 'Cabe Rawit', 'paud': 'PAUD', 'baby': 'Baby' };
-  var data = [], filter = 'semua', kata = '', oleh = '', usulan = [], katOpsi = [], gTambah = '';
+  var LIHAT = new URLSearchParams(location.search).get('lihat') === 'aktif';
+  var data = [], filter = LIHAT ? 'daftar' : 'semua', kata = '', oleh = '', usulan = [], katOpsi = [], gTambah = '';
   var $ = function (id) { return document.getElementById(id); };
   try { oleh = localStorage.getItem('valOleh') || ''; } catch (e) {}
 
@@ -177,7 +200,24 @@
       (p && p !== 'Aktif' ? '<input class="ket" maxlength="200" placeholder="' + (p === 'Pindah' ? 'Pindah ke mana? (boleh dikosongkan)' : p === 'Jeda' ? 'Pindah sementara ke mana? (boleh dikosongkan)' : 'Keterangan (boleh dikosongkan)') + '" value="' + esc(j.ket) + '">' : '') +
       catat + '</div>';
   }
+  function daftarAktif() {
+    var l = data.filter(function (j) { return (j.pilihan || j.status) === 'Aktif'; }), belum = data.filter(function (j) { return !j.pilihan; }).length;
+    var hari = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    var h = '<div class="dft"><div class="dk"><div class="t1">Desa Candi Badut</div><h3>Daftar Jamaah Aktif ' + esc($('judul').textContent) + '</h3><div>Hasil validasi per ' + esc(hari) + ' · ' + l.length + ' orang</div></div>' +
+      '<table><thead><tr><th class="n">No</th><th>Nama</th><th>Kategori</th></tr></thead><tbody>';
+    var kini = '';
+    l.forEach(function (j, i) {
+      var k = katLabel(j.kategori);
+      if (k !== kini) { kini = k; h += '<tr class="sub"><td colspan="3">' + esc(k) + ' (' + l.filter(function (x) { return katLabel(x.kategori) === k; }).length + ')</td></tr>'; }
+      h += '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(j.nama) + '</td><td>' + esc(k) + '</td></tr>';
+    });
+    if (!l.length) h += '<tr><td colspan="3" class="ct">Belum ada jamaah aktif.</td></tr>';
+    h += '</tbody></table>' + (belum ? '<div class="ct">Catatan: ' + belum + ' nama belum dicek; status mereka mengikuti data sekarang.</div>' : '') + '</div>' +
+      '<button class="cetak" id="btnCetak">Cetak / Simpan PDF</button>';
+    return h;
+  }
   function gambar() {
+    if (filter === 'daftar') { $('isi').innerHTML = daftarAktif(); $('btnCetak').onclick = function () { window.print(); }; hitung(); return; }
     var html = '', kini = '', grup = [];
     data.forEach(function (j) { var k = katLabel(j.kategori); if (k !== kini) { kini = k; grup.push({ k: k, l: [] }); } grup[grup.length - 1].l.push(j); });
     grup.forEach(function (g) {
@@ -187,9 +227,10 @@
     });
     var legenda = '<div class="legenda"><b class="lA">Aktif</b><span>Tertib / jarang sambung</span><b class="lS">Pasif</b><span>Lama tidak sambung</span>' +
       '<b class="lJ">Jeda</b><span>Pindah sementara</span><b class="lP">Pindah</b><span>Pindah permanen</span>' +
-      '<div class="catat">Status Pasif, Jeda, dan Pindah tidak masuk dalam daftar presensi.</div></div>';
+      '<div class="catat">Status Pasif, Jeda, dan Pindah tidak masuk dalam daftar presensi.</div>' +
+      '<div class="tambah">Ada jamaah yang belum tercantum? Tekan tombol <strong>+ Tambah nama</strong> di pojok kanan bawah, isi datanya, lalu Kirim usulan. Nama baru masuk daftar setelah disetujui admin.</div></div>';
     if (!html) html = '<div class="kosong">' + (filter === 'belum' && !kata ? 'Alhamdulillah, semua jamaah sudah dicek.' : 'Tidak ada nama yang cocok.') + '</div>';
-    if (filter === 'semua' && !kata) html = '<div class="bantuan">Tekan <b>Aktif</b>, <b>Pasif</b>, <b>Jeda</b>, atau <b>Pindah</b> di bawah tiap nama. Pilihan langsung tersimpan. Tekan sekali lagi untuk membatalkan. Status jamaah di aplikasi baru berubah setelah dicek admin desa. Ada jamaah yang belum tercantum? Tekan <b>+ Tambah nama</b> di pojok kanan bawah.</div>' + html;
+    if (filter === 'semua' && !kata) html = '<div class="bantuan">Tekan <b>Aktif</b>, <b>Pasif</b>, <b>Jeda</b>, atau <b>Pindah</b> di bawah tiap nama. Pilihan langsung tersimpan. Tekan sekali lagi untuk membatalkan. Status jamaah di aplikasi baru berubah setelah dicek admin desa.</div>' + html;
     $('isi').innerHTML = legenda + kotakUsulan() + html;
     hitung();
   }
@@ -290,7 +331,8 @@
     $('judul').textContent = 'Kelompok ' + r.kelompok;
     document.title = 'Validasi Jamaah ' + r.kelompok;
     tampilOleh(); gambar();
-    if (!oleh) mintaNama();
+    if (LIHAT) Array.prototype.forEach.call($('chip').children, function (x) { x.className = x.getAttribute('data-f') === 'daftar' ? 'on' : ''; });
+    if (!oleh && !LIHAT) mintaNama();
   }).withFailureHandler(function (e) {
     $('isi').innerHTML = '<div class="kosong">' + esc(e && e.message || e) + '</div>';
   }).getValidasiKelompok(KODE);
