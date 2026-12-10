@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Form Validasi Jamaah Kelompok</title>
+<meta name="description" content="Tandai keaktifan tiap jamaah: Aktif, Pasif, Jeda, atau Pindah. Desa Candi Badut.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aplikasi Jamaah Desa Candi Badut">
+<meta property="og:title" content="FORM VALIDASI JAMAAH KELOMPOK">
+<meta property="og:description" content="Tandai keaktifan tiap jamaah: Aktif, Pasif, Jeda, atau Pindah. Desa Candi Badut.">
+<meta property="og:image" content="https://aplikasi-jamaah-two.vercel.app/ikon-validasi/pratinjau-wa.jpg">
+<meta property="og:image:secure_url" content="https://aplikasi-jamaah-two.vercel.app/ikon-validasi/pratinjau-wa.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Form Validasi Jamaah Kelompok">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#D6249F">
+<link rel="icon" type="image/png" sizes="32x32" href="/ikon-validasi/favicon-32.png">
+<link rel="apple-touch-icon" href="/ikon-validasi/apple-touch-icon.png">
+<style>html,body{margin:0;height:100%;background:#f3f6f7;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.m{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#1d3e4f}
+.b{width:34px;height:34px;border:4px solid #f5c2e0;border-top-color:#D6249F;border-radius:50%;animation:p .8s linear infinite}
+@keyframes p{to{transform:rotate(360deg)}} a{color:#D6249F;font-weight:700}</style>
+</head>
+<body>
+<!-- Halaman ringan untuk link yang dibagikan lewat WhatsApp: pratinjau (gambar & judul) dibaca dari sini, lalu langsung diteruskan ke form. -->
+<div class="m"><div class="b"></div><div><b>Membuka Form Validasi Jamaah...</b></div><a id="lanjut" href="/exec?mode=validasi">Ketuk di sini bila tidak terbuka</a></div>
+<script>
+(function () {
+  var q = location.search ? '&' + location.search.slice(1) : '';
+  var tujuan = '/exec?mode=validasi' + q;
+  document.getElementById('lanjut').href = tujuan;
+  location.replace(tujuan);
+})();
+</script>
+</body>
+</html>

@@ -75,6 +75,8 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var tt; function toast(t) { var el = $('toast'); el.textContent = t; el.className = 'toast on'; clearTimeout(tt); tt = setTimeout(function () { el.className = 'toast'; }, 2200); }
   function link(kode) { return location.origin + location.pathname + '?mode=validasi&k=' + kode; }
+  // link untuk dibagikan: halaman ringan /validasi/ agar pratinjau WA (gambar & judul) selalu terbaca
+  function linkBagi(kode) { return location.origin + '/validasi/?k=' + kode; }
   function gagal(e) {
     var m = String(e && e.message || e);
     if (/SESI_ADMIN_HABIS/.test(m)) return masuk();
@@ -91,7 +93,7 @@
     $('ok').onclick = kirim; $('pw').onkeydown = function (e) { if (e.key === 'Enter') kirim(); };
   }
   function gambar() {
-    var r = rekap, tunggu = 0, lu = link(r.kodeUmum);
+    var r = rekap, tunggu = 0, lu = linkBagi(r.kodeUmum);
     var pesanU = 'Assalamu\'alaikum. Mohon bantuan validasi keaktifan jamaah. Buka link ini, pilih kelompok Bapak/Ibu, lalu pilih Aktif / Pasif / Jeda / Pindah di tiap nama:\n' + lu;
     var html = '<div class="kel" style="margin-bottom:10px"><h3>Link validasi (satu link untuk semua kelompok)</h3><div class="angka">Imam membuka link ini lalu memilih kelompoknya.</div>' +
       '<div class="link">' + esc(lu) + '</div><div class="aksi">' +
@@ -150,7 +152,7 @@
       b.disabled = true;
       google.script.run.withSuccessHandler(function (m) { toast(m); muat(); }).withFailureHandler(function (e) { b.disabled = false; gagal(e); }).prosesUsulanJamaah(token, u.kode, aksi);
     } else if (b.hasAttribute('data-salin')) {
-      var l = link(rekap.kodeUmum);
+      var l = linkBagi(rekap.kodeUmum);
       (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { toast('Link disalin'); }, function () { prompt('Salin link ini:', l); });
     } else if (b.hasAttribute('data-ganti')) {
       if (!confirm('Ganti link validasi? Link lama tidak bisa dibuka lagi, jadi link baru perlu dikirim ulang ke imam. Pilihan yang sudah tersimpan tetap aman.')) return;
