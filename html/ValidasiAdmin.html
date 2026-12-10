@@ -98,14 +98,14 @@
       (tunggu ? '<span><button id="pilihSemua">Pilih semua</button> <button class="utama" id="terapkan">Terapkan yang dipilih</button></span>' : '') + '</h2>';
     if (!tunggu) html += '<div class="tabel"><div class="kosong">Belum ada perubahan dari imam. Nama yang dipilih sama dengan status sekarang tidak ditampilkan di sini.</div></div>';
     else {
-      html += '<div class="tabel"><table><thead><tr><th></th><th>Nama</th><th>Perubahan</th><th class="sembunyi">Keterangan</th><th class="sembunyi">Oleh</th></tr></thead><tbody>';
+      html += '<div class="tabel"><table><thead><tr><th></th><th>Nama</th><th>Perubahan</th><th class="sembunyi">Keterangan</th><th class="sembunyi">Urutan validator</th></tr></thead><tbody>';
       r.kelompok.forEach(function (k) {
         if (!k.menunggu.length) return;
         html += '<tr class="sub"><td colspan="5">Kelompok ' + esc(k.kelompok) + '</td></tr>';
         k.menunggu.forEach(function (m) {
           html += '<tr><td><input type="checkbox" class="cb" value="' + esc(m.kunci) + '" checked></td><td><b>' + esc(m.nama) + '</b><div class="kecil" style="font-size:12px;color:var(--redup)">' + esc(m.kategori) + '</div></td>' +
             '<td><span class="st ' + m.dari + '">' + m.dari + '</span> → <span class="st ' + m.ke + '">' + m.ke + '</span></td>' +
-            '<td class="kecil sembunyi">' + esc(m.ket || '-') + '</td><td class="kecil sembunyi">' + esc(m.oleh || '-') + '<br>' + esc(m.waktu) + '</td></tr>';
+            '<td class="kecil sembunyi">' + esc(m.ket || '-') + '</td>' + '<td class="kecil sembunyi">' + ((m.riwayat && m.riwayat.length) ? m.riwayat.map(function (x, i) { return (i + 1) + '. ' + esc(x.o || '-') + ' → ' + esc(x.p || 'batal') + ' <span style="opacity:.7">(' + esc(x.w || '') + ')</span>'; }).join('<br>') : esc(m.oleh || '-') + '<br>' + esc(m.waktu)) + '</td></tr>';
         });
       });
       html += '</tbody></table></div>';

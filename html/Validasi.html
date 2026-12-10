@@ -46,6 +46,11 @@
   .ket{margin-top:8px;width:100%;padding:9px 12px;border:1px solid var(--garis);border-radius:10px;font-size:14px;outline:none}
   .catatan{font-size:11.5px;color:var(--redup);margin-top:6px}
   .catatan b{color:var(--emas2)}
+  .riwayat{margin-top:8px;background:#fbf8f2;border:1px solid #efe3cc;border-radius:10px;padding:7px 10px;font-size:12px;color:var(--teks)}
+  .riwayat .rj{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--emas2);margin-bottom:3px}
+  .riwayat ol{margin:0;padding-left:18px} .riwayat li{margin:2px 0}
+  .riwayat .rp{font-weight:700} .rp.Aktif{color:var(--hijau)} .rp.Pasif{color:#4338ca} .rp.Jeda{color:var(--kuning)} .rp.Pindah{color:var(--merah)} .rp.Batal{color:var(--redup);font-style:italic}
+  .riwayat .rw{color:var(--redup);font-size:11px}
   .kosong{text-align:center;color:var(--redup);padding:40px 10px}
   .muat{display:flex;flex-direction:column;align-items:center;gap:12px;padding:60px 0;color:var(--biru)}
   .putar{width:32px;height:32px;border:4px solid var(--garis);border-top-color:var(--biru);border-radius:50%;animation:p .8s linear infinite}
@@ -125,9 +130,12 @@
   }
   function kartu(j) {
     var info = [j.gender === 'L' ? 'Laki-laki' : j.gender === 'P' ? 'Perempuan' : '', j.umur != null ? j.umur + ' th' : '', [j.tempat, j.tglLahir].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-    var p = j.pilihan, catat = '';
+    var p = j.pilihan, catat = '', rw = j.riwayat || [];
     if (j.diterapkan) catat = '<div class="catatan"><b>Sudah diterapkan admin</b> · ' + esc(j.diterapkan) + '</div>';
     else if (p) catat = '<div class="catatan">Divalidasi' + (j.oleh ? ' oleh ' + esc(j.oleh) : '') + (j.waktu ? ' · ' + esc(j.waktu) : '') + ' · menunggu dicek admin</div>';
+    if (rw.length) catat += '<div class="riwayat"><div class="rj">Urutan validator</div><ol>' + rw.map(function (x) {
+      return '<li><b>' + esc(x.o || 'Tanpa nama') + '</b> → <span class="rp ' + (x.p || 'Batal') + '">' + esc(x.p || 'dibatalkan') + '</span> <span class="rw">' + esc(x.w || '') + '</span></li>';
+    }).join('') + '</ol></div>';
     return '<div class="kartu' + (j.no % 2 === 0 ? ' selang' : '') + (p ? ' selesai' : '') + '" data-k="' + esc(j.kunci) + '">' +
       '<div class="atas"><div><div class="nama"><span class="no">' + j.no + '.</span>' + esc(j.nama) + '</div><div class="info">' + esc(info || 'Data lahir belum diisi') + '</div></div>' +
       '<span class="skr ' + j.status + '" title="Status di aplikasi sekarang">Kini: ' + j.status + '</span></div>' +
@@ -153,15 +161,19 @@
   }
   function cari(kunci) { for (var i = 0; i < data.length; i++) if (data[i].kunci === kunci) return data[i]; return null; }
   function simpan(j, pilihan, ket, tombol) {
-    var lama = { pilihan: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, diterapkan: j.diterapkan };
-    j.pilihan = pilihan; j.ket = ket; j.oleh = oleh; j.diterapkan = '';
+    var lama = { pilihan: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, diterapkan: j.diterapkan, riwayat: j.riwayat };
+    var rw = (j.riwayat || []).slice(), akhir = rw[rw.length - 1];
+    if (!(akhir && akhir.p === pilihan && akhir.o === oleh)) rw.push({ o: oleh, p: pilihan, w: 'menyimpan...' });
+    j.pilihan = pilihan; j.ket = ket; j.oleh = oleh; j.diterapkan = ''; j.riwayat = rw;
     var el = document.querySelector('.kartu[data-k="' + CSS.escape(j.kunci) + '"]');
     if (el) { var baru = document.createElement('div'); baru.innerHTML = kartu(j); el.replaceWith(baru.firstChild); }
     hitung();
     google.script.run.withSuccessHandler(function (r) {
-      j.waktu = r.waktu; j.diterapkan = r.diterapkan;
+      j.waktu = r.waktu; j.diterapkan = r.diterapkan; j.riwayat = r.riwayat || j.riwayat;
       var e2 = document.querySelector('.kartu[data-k="' + CSS.escape(j.kunci) + '"]');
-      if (e2) { var c = e2.querySelector('.catatan'), d = document.createElement('div'); d.innerHTML = kartu(j); var c2 = d.firstChild.querySelector('.catatan'); if (c && c2) c.replaceWith(c2); else if (c && !c2) c.remove(); else if (!c && c2) e2.appendChild(c2); }
+      if (e2) { var d = document.createElement('div'); d.innerHTML = kartu(j);
+        Array.prototype.forEach.call(e2.querySelectorAll('.catatan,.riwayat'), function (x) { x.remove(); });
+        Array.prototype.forEach.call(d.firstChild.querySelectorAll('.catatan,.riwayat'), function (x) { e2.appendChild(x); }); }
       toast(pilihan ? j.nama + ': ' + pilihan + ' ✓' : 'Pilihan dibatalkan');
     }).withFailureHandler(function (e) {
       Object.keys(lama).forEach(function (k) { j[k] = lama[k]; }); gambar();

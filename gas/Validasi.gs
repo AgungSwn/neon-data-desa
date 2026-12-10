@@ -13,7 +13,7 @@
  * =====================================================================
  */
 var VAL_SHEET_ = 'Validasi';
-var VAL_HEADER_ = ['ID Jamaah', 'Nama', 'Kelompok', 'Pilihan', 'Keterangan', 'Oleh', 'Waktu', 'Diterapkan'];
+var VAL_HEADER_ = ['ID Jamaah', 'Nama', 'Kelompok', 'Pilihan', 'Keterangan', 'Oleh', 'Waktu', 'Diterapkan', 'Riwayat'];
 var VAL_KE_KEAKTIFAN_ = { Aktif: 'Aktif', Pasif: 'Pasif', Jeda: 'Jeda', Pindah: 'Pindah' };
 var VAL_URUT_KAT_ = ['bapak bapak', 'ibu ibu', 'muda mudi', 'remaja', 'pra remaja', 'cabe rawit', 'paud', 'baby'];
 
@@ -53,6 +53,8 @@ function _valSheet_(buat) {
   if (!sh && buat) {
     sh = ss.insertSheet(VAL_SHEET_);
     sh.getRange(1, 1, 1, VAL_HEADER_.length).setValues([VAL_HEADER_]).setFontWeight('bold');
+  } else if (sh && buat && String(sh.getRange(1, VAL_HEADER_.length).getDisplayValue() || '').trim() !== 'Riwayat') {
+    sh.getRange(1, VAL_HEADER_.length).setValue('Riwayat').setFontWeight('bold');
   }
   return sh;
 }
@@ -66,9 +68,18 @@ function _valBaca_() {
     if (!id && !nama) return;
     var k = id ? 'id:' + id : 'n:' + _lowNama_(nama) + '|' + _valKunci_(kel);
     out[k] = { baris: i + 2, id: id, nama: nama, kelompok: kel, pilihan: String(r[3] || '').trim(), ket: String(r[4] || '').trim(),
-      oleh: String(r[5] || '').trim(), waktu: _valTgl_(r[6], true), diterapkan: _valTgl_(r[7], true) };
+      oleh: String(r[5] || '').trim(), waktu: _valTgl_(r[6], true), diterapkan: _valTgl_(r[7], true), riwayat: _valRiwayat_(r) };
   });
   return out;
+}
+/** Riwayat validasi: [{o: oleh, p: pilihan ('' = dibatalkan), w: waktu}] urut dari yang pertama. */
+function _valRiwayat_(r) {
+  var l = [];
+  try { l = JSON.parse(String(r[8] || '') || '[]'); } catch (e) { l = []; }
+  if (!Array.isArray(l)) l = [];
+  if (!l.length && (String(r[3] || '').trim() || String(r[5] || '').trim()))   // baris lama sebelum ada kolom Riwayat
+    l = [{ o: String(r[5] || '').trim(), p: String(r[3] || '').trim(), w: _valTgl_(r[6], true) }];
+  return l;
 }
 function _valTgl_(v, jam) {
   if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone() || 'Asia/Jakarta', jam ? 'dd/MM/yyyy HH:mm' : 'yyyy-MM-dd');
@@ -117,7 +128,7 @@ function _valJamaah_(kelompok) {
       gender: /^p/i.test(String(r[4] || '').trim()) ? 'P' : (String(r[4] || '').trim() ? 'L' : ''),
       tempat: String(r[7] || '').trim(), tglLahir: tgl ? _valTglIndo_(tgl) : String(r[8] || '').trim(), umur: _valUmur_(tgl),
       status: _valStatusTampil_(ka), ketStatus: kt,
-      pilihan: u ? u.pilihan : '', ket: u ? u.ket : '', oleh: u ? u.oleh : '', waktu: u ? u.waktu : '', diterapkan: u ? u.diterapkan : ''
+      pilihan: u ? u.pilihan : '', ket: u ? u.ket : '', oleh: u ? u.oleh : '', waktu: u ? u.waktu : '', diterapkan: u ? u.diterapkan : '', riwayat: u ? u.riwayat : []
     });
   }
   var bersih = function (s) { return _lowNama_(String(s).replace(/^(p|b|bp|bu|ibu|bapak)\.\s*/i, '')); };
@@ -168,7 +179,7 @@ function getValidasiKelompok(kode) {
   if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
   return { kelompok: kel, langsung: _valLangsung_(), daftar: _valJamaah_(kel).map(function (j) {
     return { id: j.id, nama: j.nama, kategori: j.kategori, gender: j.gender, tempat: j.tempat, tglLahir: j.tglLahir, umur: j.umur,
-      status: j.status, pilihan: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, diterapkan: j.diterapkan, kunci: j.id || ('n:' + j.nama) };
+      status: j.status, pilihan: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, diterapkan: j.diterapkan, riwayat: j.riwayat, kunci: j.id || ('n:' + j.nama) };
   }) };
 }
 
@@ -192,11 +203,16 @@ function simpanValidasi(kode, kunci, pilihan, ket, oleh) {
       var shJ = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Jamaah'), K = _kolKeaktifan_(shJ, true);
       if (_valTerapkanSatu_(shJ, K, j, pilihan, ket)) diterapkan = kini;
     }
-    var baris = [j.id, j.nama, j.kelompok, pilihan, pilihan ? ket : '', oleh, kini, diterapkan];
+    // riwayat: tambah baris baru bila pilihan atau orangnya berganti; bila hanya keterangan yang diubah, perbarui waktunya saja
+    var riwayat = u ? u.riwayat.slice() : [], akhir = riwayat[riwayat.length - 1], w = _valTgl_(kini, true);
+    if (akhir && akhir.p === pilihan && akhir.o === oleh) akhir.w = w;
+    else riwayat.push({ o: oleh, p: pilihan, w: w });
+    if (riwayat.length > 30) riwayat = riwayat.slice(-30);
+    var baris = [j.id, j.nama, j.kelompok, pilihan, pilihan ? ket : '', oleh, kini, diterapkan, JSON.stringify(riwayat)];
     if (u) sh.getRange(u.baris, 1, 1, VAL_HEADER_.length).setValues([baris]);
     else if (pilihan) sh.appendRow(baris);
     return { kunci: kunci, pilihan: pilihan, ket: pilihan ? ket : '', oleh: oleh, waktu: _valTgl_(kini, true),
-      diterapkan: diterapkan ? _valTgl_(diterapkan, true) : '', status: diterapkan ? pilihan : j.status };
+      diterapkan: diterapkan ? _valTgl_(diterapkan, true) : '', status: diterapkan ? pilihan : j.status, riwayat: riwayat };
   } finally { lock.releaseLock(); }
 }
 
@@ -217,7 +233,7 @@ function getRekapValidasi(token) {
     p.sudah++;
     p[j.pilihan.toLowerCase()]++;
     if (!j.diterapkan && (j.pilihan !== j.status || (j.pilihan !== 'Aktif' && j.ket !== j.ketStatus)))
-      p.menunggu.push({ kunci: j.id || ('n:' + j.nama + '|' + j.kelompok), nama: j.nama, kategori: j.kategori, dari: j.status, ke: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu });
+      p.menunggu.push({ kunci: j.id || ('n:' + j.nama + '|' + j.kelompok), nama: j.nama, kategori: j.kategori, dari: j.status, ke: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, riwayat: j.riwayat });
   });
   return { langsung: _valLangsung_(), kelompok: urut.map(function (k) { return per[k]; }) };
 }
