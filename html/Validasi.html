@@ -68,6 +68,26 @@
   .legenda .catat{grid-column:1/-1;border-top:1px dashed var(--emas);padding-top:7px;margin-top:2px;color:var(--merah);font-weight:600;font-size:12.5px}
   .legenda b{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:9px;text-align:center}
   .lA{background:var(--hijau-l);color:var(--hijau)} .lS{background:#e0e7ff;color:#4338ca} .lJ{background:var(--kuning-l);color:var(--kuning)} .lP{background:var(--merah-l);color:var(--merah)}
+  .fab{position:fixed;right:16px;bottom:18px;z-index:15;border:0;border-radius:28px;background:var(--emas);color:var(--biru);font-weight:800;font-size:15px;padding:14px 20px;box-shadow:0 6px 18px #0004}
+  .usul{background:#fff;border:1px solid var(--garis);border-left:4px solid #0e7490;border-radius:12px;padding:10px 12px;margin:12px 0 4px}
+  .usul .uj{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0e7490;margin-bottom:6px}
+  .usul .ub{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--garis);font-size:13px}
+  .usul .ub:first-of-type{border-top:0}
+  .usul .ub small{display:block;color:var(--redup);font-size:11.5px}
+  .usul .hs{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:9px;white-space:nowrap;text-transform:uppercase}
+  .hs.tunggu{background:#e0f2fe;color:#0e7490} .hs.Diterapkan{background:var(--hijau-l);color:var(--hijau)} .hs.Ditolak{background:var(--merah-l);color:var(--merah)}
+  .usul button{border:1px solid var(--garis);background:#fff;border-radius:8px;padding:4px 8px;font-size:12px;color:var(--merah);font-weight:700;margin-left:4px}
+  .form .isi{max-height:92vh;overflow:auto}
+  .form label{display:block;font-size:12.5px;font-weight:700;color:var(--biru);margin:2px 0 4px}
+  .form input,.form select,.form textarea{width:100%;padding:11px;border:1px solid var(--garis);border-radius:10px;font-size:15px;margin-bottom:10px;background:#fff;font-family:inherit}
+  .form .dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .form .gd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .form .gd button{padding:11px;border:1.5px solid var(--garis);border-radius:10px;background:#fff;font-weight:700;font-size:14px;color:var(--redup)}
+  .form .gd button.on{border-color:var(--biru);background:#e9f0f3;color:var(--biru)}
+  .form .wajib{color:var(--merah)}
+  .form .galat{color:var(--merah);font-size:13px;min-height:18px;margin-bottom:6px}
+  .form .baris2{display:flex;gap:8px} .form .baris2 button{flex:1}
+  .tombol.abu{background:#eef3f5;color:var(--biru)}
   .oleh{color:#c9d6dc;font-size:12px;margin-top:6px} .oleh a{color:var(--emas);}
 </style>
 </head>
@@ -91,6 +111,20 @@
 </div>
 <main id="isi"><div class="muat"><div class="putar"></div>Memuat data...</div></main>
 <div class="toast" id="toast"></div>
+<button class="fab" id="fab">+ Tambah nama</button>
+<div class="modal form" id="modalTambah"><div class="isi">
+  <h3>Tambah nama jamaah</h3>
+  <p>Usulan ini dicek admin dulu sebelum masuk ke data jamaah.</p>
+  <label>Nama lengkap <span class="wajib">*</span></label><input id="tNama" maxlength="80" placeholder="mis. Ahmad Bin Sudarno">
+  <label>Panggilan</label><input id="tPanggil" maxlength="40">
+  <label>Kategori <span class="wajib">*</span></label><select id="tKat"></select>
+  <label>Gender <span class="wajib">*</span></label><div class="gd" id="tGender"><button type="button" data-g="L">Laki-laki</button><button type="button" data-g="P">Perempuan</button></div>
+  <div class="dua"><div><label>Tempat lahir</label><input id="tTempat" maxlength="60"></div><div><label>Tanggal lahir</label><input id="tTgl" type="date"></div></div>
+  <label>Status</label><select id="tStatus"><option value="">-</option><option>Lajang</option><option>Menikah</option><option>Duda</option><option>Janda</option></select>
+  <label>Keterangan</label><textarea id="tKet" rows="2" maxlength="200" placeholder="mis. pindahan dari Desa Sukun"></textarea>
+  <div class="galat" id="tGalat"></div>
+  <div class="baris2"><button class="tombol abu" id="tBatal" type="button">Batal</button><button class="tombol" id="tKirim" type="button">Kirim usulan</button></div>
+</div></div>
 <div class="modal" id="modalNama"><div class="isi">
   <h3>Assalamu'alaikum</h3>
   <p>Tulis nama Bapak/Ibu dulu, supaya admin tahu siapa yang memvalidasi.</p>
@@ -101,7 +135,7 @@
 (function () {
   var KODE = new URLSearchParams(location.search).get('k') || '';
   var KAT_LABEL = { 'bapak bapak': 'Bapak-Bapak', 'ibu ibu': 'Ibu-Ibu', 'muda mudi': 'Muda-Mudi', 'remaja': 'Remaja', 'pra remaja': 'Pra Remaja', 'cabe rawit': 'Cabe Rawit', 'paud': 'PAUD', 'baby': 'Baby' };
-  var data = [], filter = 'semua', kata = '', oleh = '';
+  var data = [], filter = 'semua', kata = '', oleh = '', usulan = [], katOpsi = [], gTambah = '';
   var $ = function (id) { return document.getElementById(id); };
   try { oleh = localStorage.getItem('valOleh') || ''; } catch (e) {}
 
@@ -155,8 +189,8 @@
       '<b class="lJ">Jeda</b><span>Pindah sementara</span><b class="lP">Pindah</b><span>Pindah permanen</span>' +
       '<div class="catat">Status Pasif, Jeda, dan Pindah tidak masuk dalam daftar presensi.</div></div>';
     if (!html) html = '<div class="kosong">' + (filter === 'belum' && !kata ? 'Alhamdulillah, semua jamaah sudah dicek.' : 'Tidak ada nama yang cocok.') + '</div>';
-    if (filter === 'semua' && !kata) html = '<div class="bantuan">Tekan <b>Aktif</b>, <b>Pasif</b>, <b>Jeda</b>, atau <b>Pindah</b> di bawah tiap nama. Pilihan langsung tersimpan. Tekan sekali lagi untuk membatalkan. Status jamaah di aplikasi baru berubah setelah dicek admin desa.</div>' + html;
-    $('isi').innerHTML = legenda + html;
+    if (filter === 'semua' && !kata) html = '<div class="bantuan">Tekan <b>Aktif</b>, <b>Pasif</b>, <b>Jeda</b>, atau <b>Pindah</b> di bawah tiap nama. Pilihan langsung tersimpan. Tekan sekali lagi untuk membatalkan. Status jamaah di aplikasi baru berubah setelah dicek admin desa. Ada jamaah yang belum tercantum? Tekan <b>+ Tambah nama</b> di pojok kanan bawah.</div>' + html;
+    $('isi').innerHTML = legenda + kotakUsulan() + html;
     hitung();
   }
   function cari(kunci) { for (var i = 0; i < data.length; i++) if (data[i].kunci === kunci) return data[i]; return null; }
@@ -204,6 +238,53 @@
 
   function atas() { document.documentElement.style.setProperty('--atas', document.querySelector('.alat').offsetHeight + 'px'); }
   atas(); window.addEventListener('resize', atas);
+  function kotakUsulan() {
+    var l = usulan.filter(function (u) { return u.hasil !== 'Dibatalkan'; });
+    if (!l.length) return '';
+    var lbl = { '': 'Menunggu admin', Diterapkan: 'Sudah ditambahkan', Ditolak: 'Ditolak' };
+    return '<div class="usul"><div class="uj">Usulan nama baru (' + l.length + ')</div>' + l.map(function (u) {
+      return '<div class="ub"><div><b>' + esc(u.nama) + '</b><small>' + esc([u.kategori, u.gender === 'Perempuan' ? 'P' : 'L', u.tglIndo].filter(Boolean).join(' · ')) +
+        (u.oleh ? ' · oleh ' + esc(u.oleh) : '') + '</small></div><div><span class="hs ' + (u.hasil || 'tunggu') + '">' + lbl[u.hasil || ''] + '</span>' +
+        (!u.hasil ? '<button data-batal="' + esc(u.kode) + '">Batal</button>' : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
+  function muatUsulan(cb) {
+    google.script.run.withSuccessHandler(function (r) { usulan = r.usulan || []; katOpsi = r.kategori || []; if (cb) cb(); else gambar(); })
+      .withFailureHandler(function () {}).getUsulanJamaahKelompok(KODE);
+  }
+  function bukaTambah() {
+    if (!oleh) { mintaNama(); return; }
+    $('tKat').innerHTML = '<option value="">Pilih kategori</option>' + katOpsi.map(function (k) { return '<option value="' + esc(k) + '">' + esc(katLabel(k)) + '</option>'; }).join('');
+    ['tNama', 'tPanggil', 'tTempat', 'tTgl', 'tKet'].forEach(function (i) { $(i).value = ''; });
+    $('tStatus').value = ''; gTambah = ''; $('tGalat').textContent = '';
+    Array.prototype.forEach.call($('tGender').children, function (b) { b.className = ''; });
+    $('tKirim').disabled = false; $('tKirim').textContent = 'Kirim usulan';
+    $('modalTambah').className = 'modal form on'; setTimeout(function () { $('tNama').focus(); }, 50);
+  }
+  $('fab').onclick = bukaTambah;
+  $('tBatal').onclick = function () { $('modalTambah').className = 'modal form'; };
+  $('tGender').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; gTambah = b.getAttribute('data-g'); Array.prototype.forEach.call(this.children, function (x) { x.className = x === b ? 'on' : ''; }); };
+  $('tKirim').onclick = function () {
+    var d = { nama: $('tNama').value.trim(), panggilan: $('tPanggil').value.trim(), kategori: $('tKat').value, gender: gTambah,
+      tempat: $('tTempat').value.trim(), tglLahir: $('tTgl').value, status: $('tStatus').value, ket: $('tKet').value.trim() };
+    if (!d.nama) { $('tGalat').textContent = 'Nama lengkap wajib diisi.'; return; }
+    if (!d.kategori) { $('tGalat').textContent = 'Pilih kategori dulu.'; return; }
+    if (!d.gender) { $('tGalat').textContent = 'Pilih gender dulu.'; return; }
+    var b = this; b.disabled = true; b.textContent = 'Mengirim...';
+    google.script.run.withSuccessHandler(function (r) {
+      $('modalTambah').className = 'modal form'; toast(r.nama + ' diusulkan ✓'); muatUsulan();
+    }).withFailureHandler(function (e) { b.disabled = false; b.textContent = 'Kirim usulan'; $('tGalat').textContent = String(e && e.message || e); })
+      .usulkanJamaahBaru(KODE, d, oleh);
+  };
+  $('isi').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-batal]'); if (!b) return;
+    if (!confirm('Batalkan usulan ini?')) return;
+    b.disabled = true;
+    google.script.run.withSuccessHandler(function () { toast('Usulan dibatalkan'); muatUsulan(); })
+      .withFailureHandler(function (e) { b.disabled = false; toast('Gagal: ' + (e && e.message || e), true); }).batalUsulanJamaah(KODE, b.getAttribute('data-batal'));
+  });
+  muatUsulan(function () { if (data.length) gambar(); });
+
   google.script.run.withSuccessHandler(function (r) {
     data = r.daftar.map(function (j, i) { j.no = i + 1; return j; });
     $('judul').textContent = 'Kelompok ' + r.kelompok;

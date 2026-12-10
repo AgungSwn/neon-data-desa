@@ -59,7 +59,7 @@
 <div class="toast" id="toast"></div>
 <script>
 (function () {
-  var token = '', rekap = null, $ = function (id) { return document.getElementById(id); };
+  var token = '', rekap = null, usulan = [], $ = function (id) { return document.getElementById(id); };
   try { token = localStorage.getItem('tokenAdmin') || sessionStorage.getItem('tokenAdmin') || ''; } catch (e) {}
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var tt; function toast(t) { var el = $('toast'); el.textContent = t; el.className = 'toast on'; clearTimeout(tt); tt = setTimeout(function () { el.className = 'toast'; }, 2200); }
@@ -94,7 +94,16 @@
         '<button data-salin="' + i + '">Salin link</button><a class="btn" target="_blank" href="' + esc(l) + '">Buka</a>' +
         '<button data-ganti="' + i + '" title="Link lama tidak bisa dipakai lagi">Ganti link</button></div></div>';
     });
-    html += '</div><h2><span>Perubahan menunggu diterapkan (' + tunggu + ')</span>' +
+    html += '</div><h2><span>Usulan jamaah baru (' + usulan.length + ')</span></h2>';
+    if (!usulan.length) html += '<div class="tabel"><div class="kosong">Belum ada usulan nama baru dari imam.</div></div>';
+    else html += '<div class="tabel"><table><thead><tr><th>Nama</th><th>Kelompok</th><th class="sembunyi">Data</th><th class="sembunyi">Oleh</th><th></th></tr></thead><tbody>' +
+      usulan.map(function (u, i) {
+        return '<tr><td><b>' + esc(u.nama) + '</b>' + (u.panggilan ? '<div class="kecil" style="font-size:12px;color:var(--redup)">' + esc(u.panggilan) + '</div>' : '') + '</td><td>' + esc(u.kelompok) + '</td>' +
+          '<td class="kecil sembunyi">' + esc([u.kategori, u.gender, u.status, [u.tempat, u.tglIndo].filter(Boolean).join(', ')].filter(Boolean).join(' · ')) + (u.ket ? '<br><i>' + esc(u.ket) + '</i>' : '') + '</td>' +
+          '<td class="kecil sembunyi">' + esc(u.oleh || '-') + '<br>' + esc(u.waktu) + '</td>' +
+          '<td style="white-space:nowrap"><button class="utama" data-usul="' + i + '" data-aksi="tambah">Tambahkan</button> <button data-usul="' + i + '" data-aksi="tolak">Tolak</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+    html += '<h2><span>Perubahan menunggu diterapkan (' + tunggu + ')</span>' +
       (tunggu ? '<span><button id="pilihSemua">Pilih semua</button> <button class="utama" id="terapkan">Terapkan yang dipilih</button></span>' : '') + '</h2>';
     if (!tunggu) html += '<div class="tabel"><div class="kosong">Belum ada perubahan dari imam. Nama yang dipilih sama dengan status sekarang tidak ditampilkan di sini.</div></div>';
     else {
@@ -114,11 +123,19 @@
     $('isi').innerHTML = html;
   }
   function muat() {
-    google.script.run.withSuccessHandler(function (r) { rekap = r; gambar(); }).withFailureHandler(gagal).getRekapValidasi(token);
+    google.script.run.withSuccessHandler(function (r) {
+      rekap = r;
+      google.script.run.withSuccessHandler(function (u) { usulan = u || []; gambar(); }).withFailureHandler(function (e) { usulan = []; gambar(); gagal(e); }).getUsulanJamaahAdmin(token);
+    }).withFailureHandler(gagal).getRekapValidasi(token);
   }
   $('isi').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.hasAttribute('data-salin')) {
+    if (b.hasAttribute('data-usul')) {
+      var u = usulan[+b.getAttribute('data-usul')], aksi = b.getAttribute('data-aksi');
+      if (!confirm(aksi === 'tambah' ? 'Tambahkan ' + u.nama + ' ke data jamaah Kelompok ' + u.kelompok + '?' : 'Tolak usulan ' + u.nama + '?')) return;
+      b.disabled = true;
+      google.script.run.withSuccessHandler(function (m) { toast(m); muat(); }).withFailureHandler(function (e) { b.disabled = false; gagal(e); }).prosesUsulanJamaah(token, u.kode, aksi);
+    } else if (b.hasAttribute('data-salin')) {
       var l = link(rekap.kelompok[+b.getAttribute('data-salin')].kode);
       (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { toast('Link disalin'); }, function () { prompt('Salin link ini:', l); });
     } else if (b.hasAttribute('data-ganti')) {

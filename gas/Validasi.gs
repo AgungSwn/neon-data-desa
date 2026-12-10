@@ -275,3 +275,114 @@ function aturValidasiLangsung(token, langsung) {
   _valProps_().setProperty('VALIDASI_LANGSUNG', langsung ? '1' : '0');
   return !!langsung;
 }
+
+/* ============================================================ USULAN JAMAAH BARU (dari imam) */
+// Disimpan di sheet "Usulan Jamaah". Baru masuk sheet Jamaah setelah admin menekan "Tambahkan".
+var USUL_SHEET_ = 'Usulan Jamaah';
+var USUL_HEADER_ = ['Kode', 'Nama', 'Panggilan', 'Kelompok', 'Kategori', 'Gender', 'Status', 'Tempat Lahir', 'Tanggal Lahir', 'Keterangan', 'Oleh', 'Waktu', 'Hasil', 'Waktu Hasil'];
+var USUL_KAT_BAKU_ = ['Bapak Bapak', 'Ibu Ibu', 'Muda Mudi', 'Remaja', 'Pra Remaja', 'Cabe Rawit', 'Paud', 'Baby'];
+
+function _usulSheet_(buat) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(USUL_SHEET_);
+  if (!sh && buat) { sh = ss.insertSheet(USUL_SHEET_); sh.getRange(1, 1, 1, USUL_HEADER_.length).setValues([USUL_HEADER_]).setFontWeight('bold'); }
+  return sh;
+}
+function _usulBaca_(kelompok) {
+  var sh = _usulSheet_(false), out = [];
+  if (!sh || sh.getLastRow() < 2) return out;
+  var kk = kelompok ? _valKunci_(kelompok) : '';
+  sh.getRange(2, 1, sh.getLastRow() - 1, USUL_HEADER_.length).getValues().forEach(function (r, i) {
+    if (!String(r[0] || '').trim() || !String(r[1] || '').trim()) return;
+    if (kk && _valKunci_(r[3]) !== kk) return;
+    var tgl = r[8] instanceof Date ? Utilities.formatDate(r[8], Session.getScriptTimeZone() || 'Asia/Jakarta', 'yyyy-MM-dd') : String(r[8] || '').trim();
+    out.push({ baris: i + 2, kode: String(r[0]).trim(), nama: String(r[1]).trim(), panggilan: String(r[2] || '').trim(), kelompok: String(r[3] || '').trim(),
+      kategori: String(r[4] || '').trim(), gender: String(r[5] || '').trim(), status: String(r[6] || '').trim(), tempat: String(r[7] || '').trim(),
+      tglLahir: tgl, ket: String(r[9] || '').trim(), oleh: String(r[10] || '').trim(), waktu: _valTgl_(r[11], true),
+      hasil: String(r[12] || '').trim(), waktuHasil: _valTgl_(r[13], true) });
+  });
+  return out;
+}
+/** Pilihan kategori untuk form: dari master Kategori (urut seperti daftar), atau daftar baku. */
+function _usulKategori_() {
+  var m = [];
+  try { m = (getAllMasterData().kategori || []).map(function (x) { return String(x || '').trim(); }).filter(String); } catch (e) {}
+  if (!m.length) m = USUL_KAT_BAKU_.slice();
+  return m.sort(function (a, b) {
+    var ia = VAL_URUT_KAT_.indexOf(_valKunci_(a)), ib = VAL_URUT_KAT_.indexOf(_valKunci_(b));
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+  });
+}
+function _usulTglIndo_(iso) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? Number(m[3]) + ' ' + VAL_BLN_[Number(m[2]) - 1] + ' ' + m[1] : '';
+}
+
+/** Untuk halaman imam: daftar usulan kelompoknya + pilihan kategori. */
+function getUsulanJamaahKelompok(kode) {
+  var kel = _valKelompokDariKode_(kode);
+  if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
+  return { kategori: _usulKategori_(), usulan: _usulBaca_(kel).map(function (u) { delete u.baris; u.tglIndo = _usulTglIndo_(u.tglLahir); return u; }) };
+}
+
+/** Imam mengusulkan jamaah baru. d: {nama, panggilan, kategori, gender, status, tempat, tglLahir (yyyy-mm-dd), ket} */
+function usulkanJamaahBaru(kode, d, oleh) {
+  var kel = _valKelompokDariKode_(kode);
+  if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
+  d = d || {};
+  var nama = String(d.nama || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (nama.length < 2) throw new Error('Nama lengkap wajib diisi.');
+  var kategori = String(d.kategori || '').trim();
+  if (!kategori) throw new Error('Kategori wajib dipilih.');
+  var gender = /^p/i.test(String(d.gender || '')) ? 'Perempuan' : /^l/i.test(String(d.gender || '')) ? 'Laki Laki' : '';
+  if (!gender) throw new Error('Gender wajib dipilih.');
+  var tgl = String(d.tglLahir || '').trim();
+  if (tgl && !/^\d{4}-\d{2}-\d{2}$/.test(tgl)) throw new Error('Tanggal lahir tidak valid.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ada = _valJamaah_(kel).filter(function (j) { return _lowNama_(j.nama) === _lowNama_(nama); })[0];
+    if (ada) throw new Error('"' + ada.nama + '" sudah ada di daftar Kelompok ' + kel + '.');
+    var dobel = _usulBaca_(kel).filter(function (u) { return !u.hasil && _lowNama_(u.nama) === _lowNama_(nama); })[0];
+    if (dobel) throw new Error('"' + dobel.nama + '" sudah diusulkan dan sedang menunggu admin.');
+    var kodeU = 'U' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+    _usulSheet_(true).appendRow([kodeU, nama, String(d.panggilan || '').trim().slice(0, 40), kel, kategori, gender, String(d.status || '').trim().slice(0, 20),
+      String(d.tempat || '').trim().slice(0, 60), tgl, String(d.ket || '').trim().slice(0, 200), String(oleh || '').trim().slice(0, 60), new Date(), '', '']);
+    return { kode: kodeU, nama: nama };
+  } finally { lock.releaseLock(); }
+}
+
+/** Imam membatalkan usulannya sendiri (hanya yang masih menunggu). */
+function batalUsulanJamaah(kode, kodeU) {
+  var kel = _valKelompokDariKode_(kode);
+  if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var u = _usulBaca_(kel).filter(function (x) { return x.kode === kodeU; })[0];
+    if (!u) throw new Error('Usulan tidak ditemukan.');
+    if (u.hasil) throw new Error('Usulan ini sudah diproses admin.');
+    _usulSheet_(false).getRange(u.baris, 13, 1, 2).setValues([['Dibatalkan', new Date()]]);
+    return true;
+  } finally { lock.releaseLock(); }
+}
+
+/** Admin: usulan yang masih menunggu. */
+function getUsulanJamaahAdmin(token) {
+  _valCekAdmin_(token);
+  return _usulBaca_('').filter(function (u) { return !u.hasil; }).map(function (u) { delete u.baris; u.tglIndo = _usulTglIndo_(u.tglLahir); return u; });
+}
+
+/** Admin: aksi "tambah" (masukkan ke sheet Jamaah) atau "tolak". */
+function prosesUsulanJamaah(token, kodeU, aksi) {
+  _valCekAdmin_(token);
+  var u = _usulBaca_('').filter(function (x) { return x.kode === kodeU; })[0];
+  if (!u) throw new Error('Usulan tidak ditemukan.');
+  if (u.hasil) throw new Error('Usulan ini sudah diproses (' + u.hasil + ').');
+  if (aksi === 'tolak') { _usulSheet_(false).getRange(u.baris, 13, 1, 2).setValues([['Ditolak', new Date()]]); return 'Usulan ' + u.nama + ' ditolak.'; }
+  if (_valJamaah_(u.kelompok).some(function (j) { return _lowNama_(j.nama) === _lowNama_(u.nama); }))
+    throw new Error('"' + u.nama + '" sudah ada di data jamaah Kelompok ' + u.kelompok + '.');
+  var tgl = '';
+  if (u.tglLahir) { var p = u.tglLahir.split('-').map(Number); tgl = new Date(p[0], p[1] - 1, p[2]); }
+  saveDataJamaah({ nama: u.nama, panggilan: u.panggilan, kelompok: u.kelompok, kategori: u.kategori, gender: u.gender,
+    status: u.status, tempatLahir: u.tempat, tanggalLahir: tgl, klasifikasi: 'Rokyah' });
+  _usulSheet_(false).getRange(u.baris, 13, 1, 2).setValues([['Diterapkan', new Date()]]);
+  return u.nama + ' ditambahkan ke data jamaah Kelompok ' + u.kelompok + '.';
+}
