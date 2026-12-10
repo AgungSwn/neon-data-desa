@@ -2074,7 +2074,7 @@
         .simpanSusunanPetugas(spData.bulan, spData.tahun, spData.baris);
     }
     var CSS_SUSUNAN_PETUGAS = '.sp-lembar{font-family:"Plus Jakarta Sans","Segoe UI",Arial,sans-serif;color:#17262a;background:#fff}\
-      .sp-tb{width:100%;border-collapse:collapse;font-size:12px}.sp-tb th{background:#1d3e4f;color:#fff;padding:8px;text-align:left;font-size:11px;letter-spacing:.4px}\
+      .sp-tb{width:100%;border-collapse:collapse;font-size:12px}.sp-tb th{background:#e9f0f3;color:#1d3e4f;border-bottom:2px solid #1d3e4f;font-weight:800;padding:8px;text-align:left;font-size:11px;letter-spacing:.4px}\
       .sp-tb td{padding:8px;border-top:1px solid #e2e9ee;vertical-align:top}.sp-tb tr:nth-child(even) td{background:#f7fbfa}\
       .sp-tb tr{page-break-inside:avoid;break-inside:avoid}.sp-tgl b{display:block;color:#2f5d73;font-size:12.5px}.sp-tgl span{color:#6b7a78;font-size:10.5px}\
       .sp-ac{font-weight:800;font-size:12.5px}.sp-ac small{display:block;font-weight:400;color:#7a8785;font-size:10px;margin-top:2px}\
@@ -2911,23 +2911,140 @@
       simpanFotoLaluDataJamaah(data, selesai, gagal);
     }
 
-    function cetakKertas() {
-      let printContent = document.getElementById('tabelFullJamaah').outerHTML;
-      let printWindow = window.open('', '', 'height=600,width=800');
-      printWindow.document.write('<html><head><meta charset="utf-8"><title>Cetak Data Jamaah</title>');
-      printWindow.document.write('<style>@page{size:A4 portrait;margin:10mm;}</style>');
-      printWindow.document.write('<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">');
-      printWindow.document.write('<style>@media print {.badge.bg-info,.bg-info{background-color:#0dcaf0 !important;color:#000 !important;border:1px solid #0aa2c0 !important;-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;} *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}} body{font-family:"Arial Narrow",Arial,sans-serif;font-size:12px;} table{width:100%;border-collapse:collapse;} th,td{border:1px solid #000 !important;padding:5px;text-align:left;vertical-align:middle;} th{background-color:#198754 !important;color:white !important;text-align:center !important;vertical-align:middle !important;}</style>');
-      printWindow.document.write('</head><body>');
-      printWindow.document.write('<h3 class="text-center mb-4">Laporan Data Jamaah</h3>');
-      printWindow.document.write(printContent);
-      printWindow.document.write('\n\n\n</body></html>');
-      printWindow.document.close();
-      printWindow.focus();
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
+    // =====================================================================
+    // TEMA CETAK BERSAMA (Des 2026): satu gaya untuk semua cetakan / PDF.
+    // Modern tapi tetap terbaca walau "Grafis latar belakang" tidak dicentang:
+    // judul, garis, dan teks memakai warna tinta (bukan teks putih di atas latar),
+    // latar hanya hiasan tipis (dipaksa tercetak dengan print-color-adjust:exact).
+    // =====================================================================
+    var TC_FONT = '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
+    var TC_HURUF_JUDUL = '"Plus Jakarta Sans","Segoe UI",Arial,sans-serif';
+    function tcEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function tcTanggal() { return new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }); }
+    function tcCss(o) {
+      o = o || {};
+      var huruf = o.huruf || TC_HURUF_JUDUL, pt = o.pt || 9, J = TC_HURUF_JUDUL;
+      var halaman = o.tanpaHalaman ? '' :
+        '@page{size:' + (o.kertas || 'A4 portrait') + ';margin:' + (o.margin || '10mm 10mm 13mm') + ';' +
+          '@bottom-left{content:"Aplikasi Jamaah · Desa Candi Badut";font-family:' + J + ';font-size:7pt;font-weight:600;color:#8a9694}' +
+          '@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font-family:' + J + ';font-size:7pt;font-weight:600;color:#8a9694}}' +
+        'html,body{margin:0;background:#fff}';
+      return halaman +
+        '.tc,.tc *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}' +
+        '.tc{font-family:' + huruf + ';font-size:' + pt + 'pt;color:#1c2b30;line-height:1.35;background:#fff}' +
+        /* Kop: nama desa kecil emas, judul besar biru tua, garis ganda biru + emas */
+        '.tc-kop{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;padding:0 0 8px;border-bottom:2.5px solid #1d3e4f;font-family:' + J + '}' +
+        '.tc-kop .k1{font-size:7pt;letter-spacing:2.4px;font-weight:800;color:#a8824a;text-transform:uppercase}' +
+        '.tc-kop .k2{font-size:18pt;font-weight:800;color:#1d3e4f;line-height:1.12;margin-top:3px;letter-spacing:-.3px}' +
+        '.tc-kop .k3{font-size:8.5pt;color:#5f6f74;margin-top:3px}' +
+        '.tc-kop .kanan{display:flex;align-items:flex-end;gap:12px;text-align:right;flex:0 0 auto}' +
+        '.tc-kop .tgl{font-size:7pt;color:#6b7a7e;line-height:1.35;letter-spacing:.3px}.tc-kop .tgl b{display:block;color:#1d3e4f;font-size:8.5pt;letter-spacing:0}' +
+        '.tc-angka{border:1.5px solid #1d3e4f;border-radius:10px;padding:5px 12px 4px;text-align:center;min-width:66px}' +
+        '.tc-angka b{display:block;font-size:17pt;font-weight:800;color:#1d3e4f;line-height:1}' +
+        '.tc-angka span{display:block;font-size:6.5pt;letter-spacing:1.3px;font-weight:700;color:#6b7a7e;text-transform:uppercase;margin-top:2px}' +
+        '.tc-garis{border-top:1.5px solid #d8bb8c;margin:2px 0 9px}' +
+        /* Keterangan / filter: kartu kecil berbingkai */
+        '.tc-filter{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px;font-family:' + J + ';font-size:8pt}' +
+        '.tc-filter .f{border:1px solid #d5dfe3;border-radius:6px;padding:3px 8px;background:#f7fafb;color:#1c2b30;line-height:1.3}' +
+        '.tc-filter .f i{font-style:normal;font-size:6.5pt;letter-spacing:1.1px;text-transform:uppercase;color:#8a6a3c;font-weight:800;margin-right:6px}' +
+        '.tc-filter .f b{font-weight:700;color:#1d3e4f}' +
+        /* Angka ringkas (Hadir / Ijin / Alpha ...) */
+        '.tc-kpi{display:flex;gap:7px;margin:0 0 10px;font-family:' + J + '}' +
+        '.tc-kpi>div{flex:1;border:1px solid #d5dfe3;border-left:4px solid var(--c,#1d3e4f);border-radius:7px;padding:5px 9px}' +
+        '.tc-kpi span{display:block;font-size:6.5pt;letter-spacing:1.1px;text-transform:uppercase;color:#6b7a7e;font-weight:800}' +
+        '.tc-kpi b{display:block;font-size:15pt;font-weight:800;color:var(--c,#1d3e4f);line-height:1.15}' +
+        '.tc-kpi i{font-style:normal;font-size:7pt;color:#6b7a7e}' +
+        /* Tabel: kepala biru muda + garis bawah biru tua, baris selang-seling sangat tipis */
+        '.tc table{width:100%;border-collapse:separate!important;border-spacing:0;border:1px solid #cfdbe0;border-radius:7px;overflow:hidden;margin:0 0 6px;font-size:inherit}' +
+        '.tc th{background:#e9f0f3!important;color:#1d3e4f!important;font-weight:800;font-size:.9em;text-transform:uppercase;letter-spacing:.5px;text-align:left;padding:6px 7px;border:0!important;border-bottom:2px solid #1d3e4f!important;border-right:1px solid #d5e0e4!important;vertical-align:bottom;line-height:1.2}' +
+        '.tc td{padding:4px 7px;border:0!important;border-bottom:1px solid #e3eaed!important;border-right:1px solid #edf2f4!important;vertical-align:middle;background:#fff;color:#1c2b30}' +
+        '.tc th:last-child,.tc td:last-child{border-right:0!important}' +
+        '.tc tbody tr:nth-child(even)>td{background:#f6f9fa!important}' +
+        '.tc tbody tr:last-child>td{border-bottom:0!important}' +
+        '.tc tfoot td{background:#eef3f6!important;font-weight:800;color:#1d3e4f;border-top:2px solid #1d3e4f!important}' +
+        '.tc table.tc-nomor tbody td:first-child{color:#8a9694;text-align:center;font-variant-numeric:tabular-nums}' +
+        '.tc thead{display:table-header-group}.tc tr{break-inside:avoid;page-break-inside:avoid}' +
+        '.tc h2.tc-sub{font-family:' + J + ';font-size:10pt;font-weight:800;color:#1d3e4f;margin:10px 0 5px;padding-left:8px;border-left:3.5px solid #d8bb8c;line-height:1.2}' +
+        /* Label status berwarna (teks berwarna + bingkai, tetap terbaca tanpa latar) */
+        '.tc .st{display:inline-block;padding:0 8px;border-radius:20px;font-weight:700;font-size:.92em;border:1px solid currentColor;line-height:1.5}' +
+        '.tc .st-hadir{color:#11683e;background:#e7f6ee}.tc .st-ijin,.tc .st-izin,.tc .st-sakit{color:#9a6200;background:#fff6e5}.tc .st-alpha{color:#b42318;background:#fdecec}.tc .st-lain{color:#5f6f74;background:#f1f4f5}' +
+        '.tc .badge{display:inline-block;border:1px solid #cfdbe0;border-radius:10px;padding:0 6px;font-size:.88em;font-weight:600;color:#1d3e4f!important;background:#f2f6f8!important;margin:1px}' +
+        '.tc button,.tc .btn,.tc .no-print,.tc input,.tc select{display:none!important}' +
+        '.tc .text-center{text-align:center!important}.tc .text-start{text-align:left!important}.tc .text-end{text-align:right!important}' +
+        '.tc .fw-bold{font-weight:700}.tc .text-muted{color:#6b7a7e!important}.tc .small{font-size:.88em}.tc .text-success{color:#11683e!important}.tc .text-danger{color:#b42318!important}' +
+        '.tc-kaki{margin-top:8px;padding-top:5px;border-top:1px solid #e3eaed;display:flex;justify-content:space-between;gap:10px;font-family:' + J + ';font-size:7pt;font-weight:600;color:#8a9694}';
+    }
+    // o: { judul, sub, angka, angkaLabel }
+    function tcKop(o) {
+      o = o || {};
+      return '<div class="tc-kop"><div><div class="k1">Desa Candi Badut &nbsp;·&nbsp; Daerah Malang Kota</div>' +
+        '<div class="k2">' + tcEsc(o.judul || '') + '</div>' + (o.sub ? '<div class="k3">' + o.sub + '</div>' : '') + '</div>' +
+        '<div class="kanan"><div class="tgl">Dicetak<b>' + tcEsc(tcTanggal()) + '</b></div>' +
+        (o.angka != null ? '<div class="tc-angka"><b>' + tcEsc(o.angka) + '</b><span>' + tcEsc(o.angkaLabel || 'orang') + '</span></div>' : '') +
+        '</div></div><div class="tc-garis"></div>';
+    }
+    // items: [[label, nilai], ...]
+    function tcFilter(items) {
+      items = (items || []).filter(function (x) { return x && String(x[1] || '').trim(); });
+      if (!items.length) return '';
+      return '<div class="tc-filter">' + items.map(function (x) { return '<div class="f"><i>' + tcEsc(x[0]) + '</i><b>' + tcEsc(x[1]) + '</b></div>'; }).join('') + '</div>';
+    }
+    function tcKaki(kiri) {
+      return '<div class="tc-kaki"><span>' + tcEsc(kiri || 'Aplikasi Jamaah · Desa Candi Badut') + '</span><span>© Desa Candi Badut · dicetak ' + tcEsc(tcTanggal()) + '</span></div>';
+    }
+    // Membuka jendela cetak berisi isiHtml (sudah dibungkus <div class="tc">).
+    function tcBukaCetak(judul, isiHtml, o) {
+      o = o || {};
+      var w = window.open('', '_blank', 'width=1000,height=800');
+      if (!w) { alert('Jendela cetak diblokir browser. Izinkan pop-up untuk aplikasi ini.'); return null; }
+      w.document.open();
+      w.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>' + tcEsc(judul) + '</title>' + TC_FONT + (o.linkTambahan || '') +
+        '<style>' + tcCss(o) + (o.cssTambahan || '') + '</style></head><body>' + isiHtml + '</body></html>');
+      w.document.close(); w.focus();
+      setTimeout(function () {
+        var jalan = function () { try { w.print(); } catch (e) {} if (o.tutup) { try { w.close(); } catch (e) {} } };
+        try {
+          var siap = w.document.fonts && w.document.fonts.ready;
+          if (siap) Promise.race([siap, new Promise(function (r) { setTimeout(r, 3000); })]).then(function () { setTimeout(jalan, 150); });
+          else jalan();
+        } catch (e) { jalan(); }
       }, 500);
+      return w;
+    }
+    // Merender isiHtml jadi gambar JPG (untuk tombol JPG).
+    function tcJpg(isiHtml, namaFile, o) {
+      o = o || {};
+      function ambil() {
+        var wrap = document.createElement('div');
+        var lebar = o.lebar || 794;
+        wrap.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + lebar + 'px;padding:30px 32px;background:#fff;box-sizing:border-box';
+        wrap.innerHTML = '<style>' + tcCss({ tanpaHalaman: true, huruf: o.huruf, pt: o.pt }) + '</style>' + isiHtml;
+        document.body.appendChild(wrap);
+        setTimeout(function () {
+          html2canvas(wrap, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }).then(function (c) {
+            var a = document.createElement('a'); a.download = namaFile; a.href = c.toDataURL('image/jpeg', 0.92);
+            document.body.appendChild(a); a.click(); a.remove(); wrap.remove();
+          }).catch(function (e) { wrap.remove(); alert('Gagal membuat JPG: ' + (e && e.message ? e.message : e)); });
+        }, 250);
+      }
+      if (typeof html2canvas === 'function') return ambil();
+      var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      s.onload = ambil; s.onerror = function () { alert('Library gambar gagal dimuat. Periksa koneksi internet.'); };
+      document.head.appendChild(s);
+    }
+
+    function cetakKertas() {
+      var t = document.getElementById('tabelFullJamaah').cloneNode(true);
+      t.removeAttribute('id'); t.removeAttribute('style'); t.className = 'tc-nomor';
+      var ths = Array.prototype.slice.call(t.querySelectorAll('thead th'));
+      var iAksi = ths.findIndex(function (th) { return th.classList.contains('th-aksi'); });
+      if (iAksi >= 0) t.querySelectorAll('tr').forEach(function (tr) { var c = tr.children[iAksi]; if (c && tr.children.length > iAksi) c.remove(); });
+      t.querySelectorAll('i.fa-solid, i.fa-regular, i.fa-brands, i.fa').forEach(function (i) { i.remove(); });
+      t.querySelectorAll('tbody tr').forEach(function (tr) { if (tr.style.display === 'none') tr.remove(); });
+      var n = t.querySelectorAll('tbody tr').length;
+      var isi = '<div class="tc">' + tcKop({ judul: 'Data Jamaah', sub: 'Daftar anggota jamaah Desa Candi Badut', angka: n, angkaLabel: 'jamaah' }) +
+        t.outerHTML + tcKaki() + '</div>';
+      tcBukaCetak('Cetak Data Jamaah', isi, { kertas: 'A4 landscape', huruf: "'Arial Narrow','Liberation Sans Narrow',Arial,sans-serif", pt: 8.5, tutup: true });
     }
 
     function exportPDF() {
@@ -3788,94 +3905,42 @@
       }
     });
 
-    function jalankanPilihanCetak(tipe) {
-      // Salin tabel lalu tambahkan baris kosong di bagian bawah (tfoot) yang berulang di setiap halaman,
-      // supaya isi tabel tidak tertimpa footer "Copy Right".
-      let tabelAsli = document.getElementById('tabelPratinjauCetak');
-      let tabelSalin = tabelAsli.cloneNode(true);
-      let jumlahKolom = tabelAsli.querySelectorAll('thead tr:first-child th').length || 1;
-      let tf = document.createElement('tfoot');
-      tf.innerHTML = '<tr class="ruang-footer"><td colspan="' + jumlahKolom + '"></td></tr>';
-      tabelSalin.appendChild(tf);
-      let printContent = tabelSalin.outerHTML;
-      let infoFilterText = document.getElementById('infoFilterPratinjau').innerHTML;
-      const huruf = hurufCetakAktif();
-      
-      let printWindow = window.open('', '', 'height=600,width=800');
-      printWindow.document.write('<html><head><meta charset="utf-8"><title>Cetak Data Jamaah</title>');
-      printWindow.document.write('<style>@page{size:A4 portrait;margin:10mm;}</style>');
-      printWindow.document.write('<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">');
-      if (HURUF_WEB[huruf.jenis]) printWindow.document.write('<link href="' + HURUF_WEB[huruf.jenis] + '" rel="stylesheet">');
-      printWindow.document.write('<style>' +
-        '@media print { * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }' +
-        'body{font-family:' + huruf.css + ' !important; font-size: 12px;}' +
-        'h3{font-family:inherit !important; font-weight:700; letter-spacing:.5px; text-align:center; font-size:15pt; margin-bottom:10px;}' +
-        'table {width: 100%; border-collapse: collapse;}' +
-        /* garis tabel hijau samar dan tipis */
-        'th, td {border: 0.5pt solid #b9dcc8 !important; padding: 5px; text-align: left; vertical-align: middle;}' +
-        'th {background-color: #198754 !important; color: white !important; text-align: center !important; vertical-align: middle !important; font-size:' + (huruf.pt + 1) + 'pt !important;}' +
-        '.table-striped>tbody>tr:nth-of-type(odd)>*{--bs-table-accent-bg:#f3faf6 !important;}' +
-        /* Pilihan Filter Aktif: titik dua sejajar */
-        '.filter-aktif-row{display:table; margin-top:4px;}' +
-        '.filter-item{display:table-row;}' +
-        '.filter-label,.filter-separator,.filter-value{display:table-cell; padding:0; vertical-align:top; line-height:1.2;}' +
-        '.kotak-filter strong{display:block; line-height:1.2;} .kotak-filter .filter-aktif-row{margin-top:2px !important;}' +
-        '.filter-label{white-space:nowrap; padding-right:8px;}' +
-        '.filter-separator{padding-right:8px;}' +
-        /* footer kanan bawah di setiap halaman */
-        '.footer-cetak{position:fixed; right:0; bottom:0; font-family:' + huruf.css + ' !important; font-size:8pt; font-style:italic; color:#444;}' +
-        'tfoot .ruang-footer td{height:7mm; border:none !important; background:transparent !important; padding:0 !important;}' +
-        'tfoot{display:table-footer-group;}' +
-        '</style>');
-      printWindow.document.write('</head><body>');
-      printWindow.document.write('<h3 class="text-center mb-2">LAPORAN PRESENSI DESA CANDI BADUT</h3>');
-      printWindow.document.write('<div class="kotak-filter" style="border: 1px solid #ccc; padding: 6px 8px; margin-bottom: 10px; font-size: 14.5pt; line-height: 1.2; background: #f9f9f9; font-weight: bold;">' + infoFilterText + '</div>');
-      printWindow.document.write(printContent);
-      printWindow.document.write('<div class="footer-cetak">Copy Right by Candi Badut</div>');
-      printWindow.document.write('</body></html>');
-      printWindow.document.close();
-      printWindow.focus();
+    // Isi lembar "Laporan Presensi" dari menu Cetak (dipakai untuk PDF/kertas dan JPG).
+    function htmlCetakPresensiDesa() {
+      var tabel = document.getElementById('tabelPratinjauCetak').cloneNode(true);
+      tabel.removeAttribute('id');
+      tabel.className = 'tc-nomor tc-polos';
+      tabel.style.removeProperty('min-width');
+      var items = [];
+      var info = document.getElementById('infoFilterPratinjau');
+      if (info) info.querySelectorAll('.filter-item').forEach(function (it) {
+        var l = it.querySelector('.filter-label'), v = it.querySelector('.filter-value');
+        if (l && v) items.push([l.textContent.trim(), v.textContent.trim()]);
+      });
+      if (!items.length) items.push(['Filter', 'Semua data (tanpa filter)']);
+      var n = 0;
+      try { n = getFilteredDataForPrint().length; } catch (e) { n = tabel.querySelectorAll('tbody tr').length; }
+      return '<div class="tc">' + tcKop({ judul: 'Laporan Presensi', sub: 'Daftar jamaah sesuai pilihan filter cetak', angka: n, angkaLabel: 'jamaah' }) +
+        tcFilter(items) + tabel.outerHTML + tcKaki() + '</div>';
+    }
 
+    function jalankanPilihanCetak(tipe) {
+      const huruf = hurufCetakAktif();
+      const linkHuruf = HURUF_WEB[huruf.jenis] ? '<link href="' + HURUF_WEB[huruf.jenis] + '" rel="stylesheet">' : '';
+      if (tipe === 'jpg') { prosesCapturePratinjauJPG(); return; }
       if (tipe === 'pdf') {
         alert("Silakan pilih opsi 'Save as PDF' / 'Simpan sebagai PDF' pada dialog cetak yang muncul.");
       }
-
-      if (tipe === 'jpg') {
-        setTimeout(() => {
-          if (typeof html2canvas === 'undefined') {
-            let script = document.createElement('script');
-            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
-            script.onload = function() {
-              printWindow.close();
-              prosesCapturePratinjauJPG();
-            };
-            printWindow.document.head.appendChild(script);
-          } else {
-            printWindow.close();
-            prosesCapturePratinjauJPG();
-          }
-        }, 300);
-      } else {
-        // Tunggu huruf selesai dimuat (mis. Poppins) sebelum dialog cetak dibuka.
-        setTimeout(() => {
-          const cetak = () => { printWindow.print(); printWindow.close(); };
-          try {
-            const siap = printWindow.document.fonts && printWindow.document.fonts.ready;
-            if (siap) Promise.race([siap, new Promise(r => setTimeout(r, 3000))]).then(() => setTimeout(cetak, 150));
-            else cetak();
-          } catch (e) { cetak(); }
-        }, 500);
-      }
+      tcBukaCetak('Laporan Presensi Desa Candi Badut', htmlCetakPresensiDesa(), {
+        kertas: 'A4 portrait', margin: '10mm 10mm 13mm', huruf: huruf.css, pt: huruf.pt, linkTambahan: linkHuruf, tutup: true,
+        cssTambahan: '.tc table.tc-polos th{text-transform:none;letter-spacing:.1px;font-size:1em;vertical-align:middle}'
+      });
     }
 
     function prosesCapturePratinjauJPG() {
-      let element = document.getElementById('tabelPratinjauCetak');
-      html2canvas(element, { scale: 2, useCORS: true }).then(canvas => {
-        let link = document.createElement('a');
-        link.download = 'Laporan-Data-Jamaah.jpg';
-        link.href = canvas.toDataURL('image/jpeg', 0.9);
-        link.click();
-      });
+      const huruf = hurufCetakAktif();
+      tcJpg(htmlCetakPresensiDesa() + '<style>.tc table.tc-polos th{text-transform:none;letter-spacing:.1px;font-size:1em;vertical-align:middle}</style>',
+        'Laporan-Data-Jamaah.jpg', { lebar: 782, huruf: huruf.css, pt: huruf.pt });
     }
 
     // =========================================================
@@ -4039,7 +4104,7 @@
       .ac-leg span{display:inline-flex;align-items:center;gap:4px}.ac-leg i{display:inline-block;width:9px;height:9px;border-radius:2px}\
       .ac-garis{height:2px;background:linear-gradient(90deg,#d8bb8c,#f3e3c6,#d8bb8c);margin-bottom:12px}\
       .ac-tb{width:100%;border-collapse:collapse;font-size:11.5px}\
-      .ac-tb th{background:#1d3e4f;color:#fff;padding:8px;text-align:left;font-size:11px;letter-spacing:.4px}\
+      .ac-tb th{background:#e9f0f3;color:#1d3e4f;border-bottom:2px solid #1d3e4f;font-weight:800;padding:8px;text-align:left;font-size:11px;letter-spacing:.4px}\
       .ac-tb th.c,.ac-tb td.c{text-align:center}\
       .ac-tb td{padding:6px 8px;border-top:1px solid #edf1f4;vertical-align:middle}\
       .ac-tb tr.awal td{border-top:2px solid #d8bb8c}\
@@ -4404,7 +4469,7 @@
     // ===== Desain cetak Jadwal Acara: tabel rapi per minggu, senada dengan cetak Acuan Acara =====
     var CSS_JADWAL_CETAK = '\
       .jd-tb{width:100%;border-collapse:collapse;font-size:11px}\
-      .jd-tb th{background:#1d3e4f;color:#fff;padding:8px;text-align:left;font-size:10.5px;letter-spacing:.4px}\
+      .jd-tb th{background:#e9f0f3;color:#1d3e4f;border-bottom:2px solid #1d3e4f;font-weight:800;padding:8px;text-align:left;font-size:10.5px;letter-spacing:.4px}\
       .jd-tb td{padding:6px 8px;border-top:1px solid #edf1f4;vertical-align:top}\
       .jd-tb tr{page-break-inside:avoid;break-inside:avoid}\
       .jd-tb tr.jd-mg td{background:#e1ecf2;color:#1d3e4f;font-weight:800;font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;border-top:2px solid #d8bb8c;padding:5px 8px}\
@@ -6579,7 +6644,7 @@ function buatPesanFollowUpJamaah(data) {
       var tableClone = tabel.cloneNode(true);
       tableClone.removeAttribute('id');
       tableClone.style.cssText = 'width:100%;border-collapse:collapse;font-size:' + (portrait ? '8px' : '11px') + ';table-layout:auto;';
-      tableClone.querySelectorAll('th').forEach(function(th) { th.style.cssText += ';background:#198754;color:#fff;border:1px solid #777;padding:' + (portrait ? '3px' : '6px') + ';text-align:center;vertical-align:middle;'; });
+      tableClone.querySelectorAll('th').forEach(function(th) { th.style.cssText += ';background:#e9f0f3;color:#1d3e4f;border:1px solid #cfdbe0;border-bottom:2px solid #1d3e4f;padding:' + (portrait ? '3px' : '6px') + ';text-align:center;vertical-align:middle;'; });
       tableClone.querySelectorAll('td').forEach(function(td) { td.style.cssText += ';border:1px solid #aaa;padding:' + (portrait ? '3px' : '5px') + ';vertical-align:middle;'; });
       wrapper.appendChild(tableClone);
       return wrapper;
@@ -6749,26 +6814,24 @@ function buatPesanFollowUpJamaah(data) {
           if (String(status).toLowerCase() === 'hadir') rekap.hadir++;
           else if (String(status).toLowerCase() === 'ijin' || String(status).toLowerCase() === 'izin') rekap.ijin++;
           else if (String(status).toLowerCase() === 'alpha') rekap.alpha++;
-          return '<tr><td class="num">' + (i + 1) + '</td><td>' + escapeHtml(nama) + '</td><td>' + escapeHtml(dapukan) + '</td><td>' + escapeHtml(kelompok) + '</td><td class="status">' + escapeHtml(status) + '</td></tr>';
+          var stK = String(status).toLowerCase(); stK = stK === 'izin' ? 'ijin' : (['hadir', 'ijin', 'alpha'].indexOf(stK) >= 0 ? stK : 'lain');
+          return '<tr><td>' + (i + 1) + '</td><td><b>' + escapeHtml(nama) + '</b></td><td>' + escapeHtml(dapukan) + '</td><td>' + escapeHtml(kelompok) + '</td><td class="text-center"><span class="st st-' + stK + '">' + escapeHtml(status) + '</span></td></tr>';
         }).join('');
-        var metaHtml = meta.map(function(item) { return '<div class="meta-item"><b>' + escapeHtml(item[0]) + ':</b> ' + escapeHtml(item[1]) + '</div>'; }).join('');
-        var rekapHtml = '<div style="display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px;padding:12px;border:1px solid #198754;border-radius:6px;background:#f8fff9;font-size:16px;">' +
-          '<div><b>Hadir:</b> ' + rekap.hadir + ' Orang</div>' +
-          '<div><b>Ijin:</b> ' + rekap.ijin + ' Orang</div>' +
-          '<div><b>Alpha:</b> ' + rekap.alpha + ' Orang</div>' +
-          '<div><b>Total:</b> ' + rekap.total + ' Orang</div></div>';
+        var pr = function (n) { return rekap.total ? Math.round(n / rekap.total * 100) + '% dari ' + rekap.total : '-'; };
+        var judulAcara = (meta.filter(function (m) { return m[0] === 'Acara Wajib'; })[0] || [])[1] || '';
         var wrap = document.createElement('div');
-        wrap.className = 'presensi-export-wrap';
-        wrap.style.cssText = 'box-sizing:border-box;width:1100px;padding:32px;background:#fff;color:#222;font-family:Arial,sans-serif;';
-        wrap.innerHTML = '<h2 style="text-align:center;margin:0 0 5px;color:#198754;font-size:26px;">DAFTAR HADIR JAMAAH</h2>' +
-          '<div style="text-align:center;margin:0 0 20px;font-size:16px;">DESA CANDI BADUT</div>' +
-          '<div class="meta-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;margin-bottom:18px;font-size:15px;">' + metaHtml + '</div>' +
-          rekapHtml +
-          '<table style="width:100%;border-collapse:collapse;font-size:15px;table-layout:auto;">' +
-          '<thead><tr><th style="width:55px;">No</th><th>Nama Jamaah</th><th>Dapukan</th><th>Kelompok</th><th style="width:170px;">Kehadiran</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-          '<div style="margin-top:12px;text-align:right;font-size:14px;">Jumlah jamaah: ' + sourceRows.length + ' orang</div>';
+        wrap.className = 'tc presensi-export-wrap';
+        wrap.innerHTML = tcKop({ judul: 'Daftar Hadir Jamaah', sub: tcEsc(judulAcara), angka: rekap.total, angkaLabel: 'jamaah' }) +
+          tcFilter(meta.filter(function (m) { return m[0] !== 'Acara Wajib'; })) +
+          '<div class="tc-kpi">' +
+            '<div style="--c:#11683e"><span>Hadir</span><b>' + rekap.hadir + '</b><i>' + pr(rekap.hadir) + '</i></div>' +
+            '<div style="--c:#9a6200"><span>Ijin</span><b>' + rekap.ijin + '</b><i>' + pr(rekap.ijin) + '</i></div>' +
+            '<div style="--c:#b42318"><span>Alpha</span><b>' + rekap.alpha + '</b><i>' + pr(rekap.alpha) + '</i></div>' +
+            '<div style="--c:#1d3e4f"><span>Total</span><b>' + rekap.total + '</b><i>orang</i></div></div>' +
+          '<table class="tc-nomor"><thead><tr><th style="width:34px" class="text-center">No</th><th>Nama Jamaah</th><th>Dapukan</th><th>Kelompok</th><th style="width:96px" class="text-center">Kehadiran</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+          tcKaki();
         var style = document.createElement('style');
-        style.textContent = '.presensi-export-wrap table th{background:#198754!important;color:#fff!important;border:1px solid #888;padding:9px;text-align:center}.presensi-export-wrap table td{border:1px solid #aaa;padding:8px}.presensi-export-wrap table tbody tr:nth-child(even){background:#f0f0f0}.presensi-export-wrap td.num,.presensi-export-wrap td.status{text-align:center}';
+        style.textContent = tcCss({ tanpaHalaman: true, pt: 9.5 });
         wrap.appendChild(style);
         return {wrap:wrap, date:dateRaw || 'tanpa-tanggal'};
       }
@@ -6778,7 +6841,7 @@ function buatPesanFollowUpJamaah(data) {
         var win = window.open('', '_blank', 'width=1100,height=800');
         if (!win) { alert('Pop-up diblokir. Izinkan pop-up untuk aplikasi ini, lalu coba lagi.'); return; }
         win.document.open();
-        win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Daftar Hadir Jamaah</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:Arial,sans-serif;margin:0;color:#222}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th{background:#198754!important;color:#fff!important;border:1px solid #888;padding:8px;text-align:center}td{border:1px solid #aaa;padding:7px}tbody tr:nth-child(even){background:#f0f0f0!important}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}</style></head><body></body></html>');
+        win.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Daftar Hadir Jamaah</title>' + TC_FONT + '<style>' + tcCss({ pt: 9.5 }) + '</style></head><body></body></html>');
         win.document.body.appendChild(win.document.importNode(result.wrap, true));
         win.document.close(); win.focus(); setTimeout(function() { win.print(); }, 500);
       };
@@ -6787,8 +6850,9 @@ function buatPesanFollowUpJamaah(data) {
         try { result = buatEksporPresensi(); } catch (e) { alert(e.message || 'Gagal menyiapkan daftar presensi.'); return; }
         function capture() {
           result.wrap.style.position = 'fixed'; result.wrap.style.left = '-20000px'; result.wrap.style.top = '0'; result.wrap.style.zIndex = '-1';
+          result.wrap.style.width = '820px'; result.wrap.style.padding = '30px 32px';
           document.body.appendChild(result.wrap);
-          html2canvas(result.wrap, {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, width:1100}).then(function(canvas) {
+          html2canvas(result.wrap, {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false, width:820}).then(function(canvas) {
             var link = document.createElement('a');
             link.download = 'Daftar-Hadir-Jamaah-' + result.date + '.jpg';
             link.href = canvas.toDataURL('image/jpeg', 0.94); document.body.appendChild(link); link.click(); link.remove();
@@ -7086,7 +7150,7 @@ var CSS_HISTORI_CETAK = '\
   .hs-inf{display:flex;gap:8px;font-size:10.5px;color:#41514f;margin-bottom:12px}\
   .hs-inf div{flex:1;background:#fdf8ef;border:1px solid #ecdcc0;border-radius:8px;padding:5px 10px}.hs-inf b{color:#8a6a3c;float:right}\
   .hs-tb{width:100%;border-collapse:collapse;font-size:10.5px}\
-  .hs-tb th{background:#1d3e4f;color:#fff;padding:6px 7px;text-align:left;font-size:9.5px;letter-spacing:.4px}\
+  .hs-tb th{background:#e9f0f3;color:#1d3e4f;border-bottom:2px solid #1d3e4f;font-weight:800;padding:6px 7px;text-align:left;font-size:9.5px;letter-spacing:.4px}\
   .hs-tb td{padding:4px 7px;border-top:1px solid #edf1f4;vertical-align:top}\
   .hs-tb tr{page-break-inside:avoid;break-inside:avoid}\
   .hs-tb tr.g td{background:var(--bg);color:var(--c);font-weight:800;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;border-top:2px solid var(--c);padding:5px 7px}\
@@ -8129,11 +8193,16 @@ document.addEventListener('change', function(e) {
         if (!w) { alert('Popup diblokir browser. Izinkan pop-up untuk mencetak laporan.'); return; }
         w.document.open();
         w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Laporan Rekap Acara Gabungan</title>' +
-          '<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">' +
-          '<style>body{font-family:Arial,sans-serif;padding:18px;font-size:12px} .card{border:1px solid #999!important;margin-bottom:16px;break-inside:avoid}.card-header{background:#e8f3ec!important;color:#111!important} .badge,button{display:none!important} table{width:100%;border-collapse:collapse} th,td{border:1px solid #777!important;padding:5px!important;text-align:center} @page{size:A4 portrait;margin:12mm}</style>' +
-          '</head><body><h3 style="text-align:center">LAPORAN PRESENSI - REKAP ACARA GABUNGAN</h3>' +
-          '<p>Acara: ' + esc(acaraTerpilih().join(', ') || 'Semua acara') + ' | Periode: ' + esc(inDari.value) + ' s.d. ' + esc(inSampai.value) + '</p>' +
-          isi + '<script>window.onload=function(){window.print();};<\/script></body></html>');
+          '<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">' + TC_FONT +
+          '<style>' + tcCss({ pt: 9 }) +
+          '.tc .card{border:1px solid #d5dfe3!important;border-radius:9px!important;margin-bottom:12px;break-inside:avoid;overflow:hidden;box-shadow:none!important}' +
+          '.tc .card-header{background:#f4f8fa!important;border-bottom:1px solid #d5dfe3!important;padding:7px 11px!important}' +
+          '.tc .card-header .fw-bold,.tc .card-header .text-success{color:#1d3e4f!important;font-family:' + TC_HURUF_JUDUL + ';font-weight:800}' +
+          '.tc .card-body{padding:9px 11px!important}.tc th,.tc td{text-align:center}.tc .text-start{text-align:left!important}' +
+          '</style></head><body><div class="tc">' +
+          tcKop({ judul: 'Rekap Acara Gabungan', sub: 'Laporan presensi beberapa acara sekaligus' }) +
+          tcFilter([['Acara', acaraTerpilih().join(', ') || 'Semua acara'], ['Periode', inDari.value + ' s.d. ' + inSampai.value]]) +
+          isi + tcKaki() + '</div><script>window.onload=function(){window.print();};<\/script></body></html>');
         w.document.close();
       });
 
@@ -8537,14 +8606,14 @@ document.addEventListener('change', function(e) {
           '<style>' +
           '*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}' +
           'body{font-family:' + huruf.css + ',Inter,sans-serif !important;font-size:' + huruf.pt + 'pt;color:#1f2d36;}' +
-          '.kop{border-radius:10px;overflow:hidden;margin-bottom:10px;background:linear-gradient(120deg,#1d3e4f 0%,#2f5d73 60%,#3a6e87 100%);color:#fff;}' +
-          '.kop .isi{display:flex;align-items:center;gap:12px;padding:12px 16px;}' +
-          '.kop .logo{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:20px;}' +
-          '.kop .k1{font-family:Poppins,sans-serif;font-size:7.5pt;letter-spacing:2px;text-transform:uppercase;opacity:.85;}' +
+          '.kop{margin-bottom:10px;color:#1d3e4f;}' +
+          '.kop .isi{display:flex;align-items:flex-end;gap:12px;padding:0 0 8px;border-bottom:2.5px solid #1d3e4f;}' +
+          '.kop .logo{width:40px;height:40px;border-radius:50%;background:#f2f6f8;border:1.5px solid #1d3e4f;display:flex;align-items:center;justify-content:center;font-size:20px;}' +
+          '.kop .k1{font-family:Poppins,sans-serif;font-size:7pt;letter-spacing:2.2px;text-transform:uppercase;color:#a8824a;font-weight:700;}' +
           '.kop .k2{font-family:Poppins,sans-serif;font-weight:700;font-size:16pt;line-height:1.15;}' +
-          '.kop .k3{font-size:9.5pt;opacity:.9;}' +
-          '.kop .kanan{margin-left:auto;text-align:right;font-size:8pt;opacity:.85;}' +
-          '.sunrise{height:4px;background:linear-gradient(90deg,#ff7e5f,#feb47b,#ffd86b,#ff9a8b,#ff6a88);}' +
+          '.kop .k3{font-size:9pt;color:#5f6f74;}' +
+          '.kop .kanan{margin-left:auto;text-align:right;font-size:8pt;color:#6b7a7e;}' +
+          '.sunrise{height:0;border-top:1.5px solid #d8bb8c;margin-top:2px;}' +
           '.info-grid{display:flex;gap:8px;margin-bottom:8px;}' +
           '.info{flex:1;border:1px solid #d6e2ea;border-radius:8px;padding:6px 9px;background:#f6f9fb;}' +
           '.info .lbl{font-size:7pt;letter-spacing:.6px;text-transform:uppercase;color:#6a7f8c;font-weight:600;}' +
@@ -8553,14 +8622,14 @@ document.addEventListener('change', function(e) {
           '.kpi div{flex:1;text-align:center;border-radius:8px;padding:5px 4px;background:#eef3f7;border:1px solid #d6e2ea;}' +
           '.kpi span{display:block;font-size:7pt;letter-spacing:.6px;text-transform:uppercase;color:#6a7f8c;font-weight:600;}' +
           '.kpi b{font-family:Poppins,sans-serif;font-size:14pt;color:#1d3e4f;line-height:1.2;}' +
-          '.kpi .h b{color:#1e8a4c}.kpi .i b{color:#b7791f}.kpi .a b{color:#c62828}.kpi .p{background:#1d3e4f;border-color:#1d3e4f}.kpi .p span{color:#cfe0ea}.kpi .p b{color:#fff}' +
+          '.kpi .h b{color:#1e8a4c}.kpi .i b{color:#b7791f}.kpi .a b{color:#c62828}.kpi .p{background:#fff;border:1.5px solid #1d3e4f}.kpi .p span{color:#6a7f8c}.kpi .p b{color:#1d3e4f}' +
           'h6{font-family:Poppins,sans-serif;font-weight:600;color:#1d3e4f;margin:10px 0 5px;font-size:' + (huruf.pt + 1.5) + 'pt;display:flex;align-items:center;gap:6px;}' +
-          'h6:before{content:"";width:4px;height:13px;border-radius:2px;background:linear-gradient(#ff7e5f,#ff6a88);}' +
+          'h6:before{content:"";width:4px;height:13px;border-radius:2px;background:#d8bb8c;}' +
           'h6 small{font-family:' + huruf.css + ',Inter,sans-serif;font-weight:400;color:#6a7f8c;font-size:' + Math.max(6, huruf.pt - 1) + 'pt;}' +
           'table{width:100%;border-collapse:separate !important;border-spacing:0;font-size:' + huruf.pt + 'pt;border:1px solid #c9d8e2;border-radius:8px;overflow:hidden;}' +
           'table.tabel-daftar, table.tabel-ringkas{min-width:0 !important;}' +
           'th, td{border:0 !important;border-bottom:1px solid #e3ebf0 !important;padding:4px 6px;vertical-align:middle;}' +
-          'th{background:#2f5d73 !important;color:#fff !important;text-align:center !important;font-weight:600;font-size:' + (huruf.pt + 0.5) + 'pt !important;border-bottom:2px solid #1d3e4f !important;}' +
+          'th{background:#e9f0f3 !important;color:#1d3e4f !important;font-weight:800 !important;text-align:center !important;font-weight:600;font-size:' + (huruf.pt + 0.5) + 'pt !important;border-bottom:2px solid #1d3e4f !important;}' +
           'tbody tr:nth-child(even) td{background:#f4f8fb !important;}' +
           'tfoot td{background:#e4eef4 !important;font-weight:700;color:#1d3e4f;border-top:2px solid #2f5d73 !important;}' +
           '.text-success{color:#1e8a4c !important;}' +
@@ -9016,7 +9085,7 @@ document.addEventListener('change', function(e) {
       /* Tabel */
       ".rk table{width:100%;border-collapse:separate;border-spacing:0;font-size:9.6px}",
       ".rk thead{display:table-header-group}",
-      ".rk thead th{background:var(--t2);color:#fff;font-weight:700;padding:6px 4px;text-align:center;border-bottom:2px solid var(--ch);white-space:nowrap}",
+      ".rk thead th{background:#e9f0f3;color:#1d3e4f;font-weight:700;padding:6px 4px;text-align:center;border-bottom:2px solid var(--ch);white-space:nowrap}",
       ".rk thead th:first-child{border-top-left-radius:8px}.rk thead th:last-child{border-top-right-radius:8px}",
       ".rk tbody td{padding:5px 4px;border-bottom:1px solid #edf1f4;text-align:center;vertical-align:middle}",
       ".rk tbody tr:nth-child(even) td{background:#f7faf9}",
@@ -10034,7 +10103,7 @@ document.addEventListener('change', function(e) {
         .rk-leg{display:flex;gap:16px;justify-content:flex-end;font-size:11px;color:#41514f;font-weight:700;margin:8px 0 10px}\
         .rk-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}\
         .rk-tb{width:100%;border-collapse:collapse;font-size:13px}\
-        .rk-tb th{background:#1d3e4f;color:#fff;padding:9px 8px;font-size:11px;letter-spacing:.6px;text-align:right;text-transform:uppercase}\
+        .rk-tb th{background:#e9f0f3;color:#1d3e4f;border-bottom:2px solid #1d3e4f;font-weight:800;padding:9px 8px;font-size:11px;letter-spacing:.6px;text-align:right;text-transform:uppercase}\
         .rk-tb th.l,.rk-tb td.l{text-align:left}\
         .rk-tb td{padding:8px;border-top:1px solid #edf1f4;text-align:right;vertical-align:middle;white-space:nowrap}\
         .rk-tb tr{page-break-inside:avoid;break-inside:avoid}\
@@ -10391,7 +10460,7 @@ document.addEventListener('change', function(e) {
           if (selesai) return; selesai = true;
           var d = new DOMParser().parseFromString(buf || '<html><body></body></html>', 'text/html');
           var judul = (d.title || 'Cetak').trim();
-          var gaya = Array.prototype.map.call(d.querySelectorAll('style'), function (s) { return s.textContent.replace(/@page[^{]*\{[^}]*\}/g, ''); }).join('\n');
+          var gaya = Array.prototype.map.call(d.querySelectorAll('style'), function (s) { return s.textContent.replace(/@page[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/g, ''); }).join('\n');
           var wrap = document.createElement('div');
           wrap.style.cssText = 'position:fixed;left:-20000px;top:0;width:794px;padding:28px 30px;background:#fff;box-sizing:border-box';
           wrap.innerHTML = '<style>' + gaya + '</style>' + d.body.innerHTML;
@@ -10612,7 +10681,7 @@ document.addEventListener('change', function(e) {
       '.kc-kop .b{font-size:26px;font-weight:800;color:#2f5d73;line-height:1.15}',
       '.kc-kop .c{font-size:20px;font-weight:800;color:#2f5d73}',
       '.kc-tab{width:100%;border-collapse:collapse;table-layout:fixed}',
-      '.kc-tab th{background:#2f5d73;color:#fff;font-size:13px;font-weight:800;padding:8px 4px;border:1px solid #2f5d73;text-align:center}',
+      '.kc-tab th{background:#e9f0f3;color:#1d3e4f;font-size:13px;font-weight:800;padding:8px 4px;border:1px solid #c9d7de;border-bottom:2px solid #1d3e4f;text-align:center}',
       '.kc-tab th.kc-wk{width:62px}',
       '.kc-tab td{border:1px solid #b9d1ce;vertical-align:top;padding:5px 6px;height:86px}',
       '.kc-tab.kc-6 td{height:72px}',
@@ -11851,7 +11920,7 @@ document.addEventListener('change', function(e) {
         .rk-leg{display:flex;gap:16px;justify-content:flex-end;font-size:11px;color:#41514f;font-weight:700;margin:8px 0 10px}\
         .rk-leg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}\
         .rk-tb{width:100%;border-collapse:collapse;font-size:13px}\
-        .rk-tb th{background:#1d3e4f;color:#fff;padding:9px 8px;font-size:11px;letter-spacing:.6px;text-align:right;text-transform:uppercase}\
+        .rk-tb th{background:#e9f0f3;color:#1d3e4f;border-bottom:2px solid #1d3e4f;font-weight:800;padding:9px 8px;font-size:11px;letter-spacing:.6px;text-align:right;text-transform:uppercase}\
         .rk-tb th.l,.rk-tb td.l{text-align:left}\
         .rk-tb td{padding:8px;border-top:1px solid #edf1f4;text-align:right;vertical-align:middle;white-space:nowrap}\
         .rk-tb tr{page-break-inside:avoid;break-inside:avoid}\
@@ -12040,14 +12109,14 @@ document.addEventListener('change', function(e) {
           '<style>' +
           '*{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;}' +
           'body{font-family:' + huruf.css + ',Inter,sans-serif !important;font-size:' + huruf.pt + 'pt;color:#1f2d36;}' +
-          '.kop{border-radius:10px;overflow:hidden;margin-bottom:10px;background:linear-gradient(120deg,#1d3e4f 0%,#2f5d73 60%,#3a6e87 100%);color:#fff;}' +
-          '.kop .isi{display:flex;align-items:center;gap:12px;padding:12px 16px;}' +
-          '.kop .logo{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:20px;}' +
-          '.kop .k1{font-family:Poppins,sans-serif;font-size:7.5pt;letter-spacing:2px;text-transform:uppercase;opacity:.85;}' +
+          '.kop{margin-bottom:10px;color:#1d3e4f;}' +
+          '.kop .isi{display:flex;align-items:flex-end;gap:12px;padding:0 0 8px;border-bottom:2.5px solid #1d3e4f;}' +
+          '.kop .logo{width:40px;height:40px;border-radius:50%;background:#f2f6f8;border:1.5px solid #1d3e4f;display:flex;align-items:center;justify-content:center;font-size:20px;}' +
+          '.kop .k1{font-family:Poppins,sans-serif;font-size:7pt;letter-spacing:2.2px;text-transform:uppercase;color:#a8824a;font-weight:700;}' +
           '.kop .k2{font-family:Poppins,sans-serif;font-weight:700;font-size:16pt;line-height:1.15;}' +
-          '.kop .k3{font-size:9.5pt;opacity:.9;}' +
-          '.kop .kanan{margin-left:auto;text-align:right;font-size:8pt;opacity:.85;}' +
-          '.sunrise{height:4px;background:linear-gradient(90deg,#ff7e5f,#feb47b,#ffd86b,#ff9a8b,#ff6a88);}' +
+          '.kop .k3{font-size:9pt;color:#5f6f74;}' +
+          '.kop .kanan{margin-left:auto;text-align:right;font-size:8pt;color:#6b7a7e;}' +
+          '.sunrise{height:0;border-top:1.5px solid #d8bb8c;margin-top:2px;}' +
           '.info-grid{display:flex;gap:8px;margin-bottom:8px;}' +
           '.info{flex:1;border:1px solid #d6e2ea;border-radius:8px;padding:6px 9px;background:#f6f9fb;}' +
           '.info .lbl{font-size:7pt;letter-spacing:.6px;text-transform:uppercase;color:#6a7f8c;font-weight:600;}' +
@@ -12056,14 +12125,14 @@ document.addEventListener('change', function(e) {
           '.kpi div{flex:1;text-align:center;border-radius:8px;padding:5px 4px;background:#eef3f7;border:1px solid #d6e2ea;}' +
           '.kpi span{display:block;font-size:7pt;letter-spacing:.6px;text-transform:uppercase;color:#6a7f8c;font-weight:600;}' +
           '.kpi b{font-family:Poppins,sans-serif;font-size:14pt;color:#1d3e4f;line-height:1.2;}' +
-          '.kpi .h b{color:#1e8a4c}.kpi .i b{color:#b7791f}.kpi .a b{color:#c62828}.kpi .p{background:#1d3e4f;border-color:#1d3e4f}.kpi .p span{color:#cfe0ea}.kpi .p b{color:#fff}' +
+          '.kpi .h b{color:#1e8a4c}.kpi .i b{color:#b7791f}.kpi .a b{color:#c62828}.kpi .p{background:#fff;border:1.5px solid #1d3e4f}.kpi .p span{color:#6a7f8c}.kpi .p b{color:#1d3e4f}' +
           'h6{font-family:Poppins,sans-serif;font-weight:600;color:#1d3e4f;margin:10px 0 5px;font-size:' + (huruf.pt + 1.5) + 'pt;display:flex;align-items:center;gap:6px;}' +
-          'h6:before{content:"";width:4px;height:13px;border-radius:2px;background:linear-gradient(#ff7e5f,#ff6a88);}' +
+          'h6:before{content:"";width:4px;height:13px;border-radius:2px;background:#d8bb8c;}' +
           'h6 small{font-family:' + huruf.css + ',Inter,sans-serif;font-weight:400;color:#6a7f8c;font-size:' + Math.max(6, huruf.pt - 1) + 'pt;}' +
           'table{width:100%;border-collapse:separate !important;border-spacing:0;font-size:' + huruf.pt + 'pt;border:1px solid #c9d8e2;border-radius:8px;overflow:hidden;}' +
           'table.tabel-daftar, table.tabel-ringkas{min-width:0 !important;}' +
           'th, td{border:0 !important;border-bottom:1px solid #e3ebf0 !important;padding:4px 6px;vertical-align:middle;}' +
-          'th{background:#2f5d73 !important;color:#fff !important;text-align:center !important;font-weight:600;font-size:' + (huruf.pt + 0.5) + 'pt !important;border-bottom:2px solid #1d3e4f !important;}' +
+          'th{background:#e9f0f3 !important;color:#1d3e4f !important;font-weight:800 !important;text-align:center !important;font-weight:600;font-size:' + (huruf.pt + 0.5) + 'pt !important;border-bottom:2px solid #1d3e4f !important;}' +
           'tbody tr:nth-child(even) td{background:#f4f8fb !important;}' +
           'tfoot td{background:#e4eef4 !important;font-weight:700;color:#1d3e4f;border-top:2px solid #2f5d73 !important;}' +
           '.text-success{color:#1e8a4c !important;}' +
@@ -12282,4 +12351,4 @@ document.addEventListener('change', function(e) {
     })();
   </script>
 </body>
-</html> 
+</html> 
