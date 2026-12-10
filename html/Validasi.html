@@ -109,6 +109,11 @@
     .dft th,.dft tr.sub td,.dft tbody tr td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .dft tr{break-inside:avoid} .dft thead{display:table-header-group}
   }
+  .pilihkel{padding:6px 0}
+  .pilihkel p{color:var(--redup);font-size:14px;margin:14px 2px 12px}
+  .pilihkel button{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid var(--garis);border-left:5px solid var(--emas);border-radius:14px;padding:16px;margin-bottom:10px;font-size:17px;font-weight:800;color:var(--biru);text-align:left;font-family:inherit}
+  .pilihkel button span{font-size:22px;color:var(--emas2)}
+  body.memilih .alat,body.memilih .fab,body.memilih .kemajuan{display:none}
   .oleh{color:#c9d6dc;font-size:12px;margin-top:6px} .oleh a{color:var(--emas);}
 </style>
 </head>
@@ -155,7 +160,7 @@
 </div></div>
 <script>
 (function () {
-  var KODE = new URLSearchParams(location.search).get('k') || '';
+  var KODE = new URLSearchParams(location.search).get('k') || '', KODE_UMUM = '';
   var KAT_LABEL = { 'bapak bapak': 'Bapak-Bapak', 'ibu ibu': 'Ibu-Ibu', 'muda mudi': 'Muda-Mudi', 'remaja': 'Remaja', 'pra remaja': 'Pra Remaja', 'cabe rawit': 'Cabe Rawit', 'paud': 'PAUD', 'baby': 'Baby' };
   var LIHAT = new URLSearchParams(location.search).get('lihat') === 'aktif';
   var data = [], filter = LIHAT ? 'daftar' : 'semua', kata = '', oleh = '', usulan = [], katOpsi = [], gTambah = '';
@@ -166,7 +171,7 @@
   function katLabel(k) { var x = String(k || '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); return KAT_LABEL[x] || k || 'Lainnya'; }
   var tt; function toast(t, galat) { var el = $('toast'); el.textContent = t; el.className = 'toast on' + (galat ? ' galat' : ''); clearTimeout(tt); tt = setTimeout(function () { el.className = 'toast'; }, galat ? 4000 : 1600); }
 
-  function tampilOleh() { $('oleh').innerHTML = oleh ? 'Divalidasi oleh <b>' + esc(oleh) + '</b> · <a href="#" id="gantiNama">ganti</a>' : ''; var g = $('gantiNama'); if (g) g.onclick = function (e) { e.preventDefault(); mintaNama(); }; }
+  function tampilOleh() { $('oleh').innerHTML = (oleh ? 'Divalidasi oleh <b>' + esc(oleh) + '</b> · <a href="#" id="gantiNama">ganti nama</a>' : '') + (KODE_UMUM ? (oleh ? ' · ' : '') + '<a href="#" id="gantiKel">ganti kelompok</a>' : ''); var g = $('gantiNama'); if (g) g.onclick = function (e) { e.preventDefault(); mintaNama(); }; var k = $('gantiKel'); if (k) k.onclick = function (e) { e.preventDefault(); pilihKelompok(); }; }
   function mintaNama() { $('inNama').value = oleh; $('modalNama').className = 'modal on'; setTimeout(function () { $('inNama').focus(); }, 50); }
   $('okNama').onclick = function () {
     var n = $('inNama').value.trim(); if (!n) { $('inNama').focus(); return; }
@@ -324,18 +329,42 @@
     google.script.run.withSuccessHandler(function () { toast('Usulan dibatalkan'); muatUsulan(); })
       .withFailureHandler(function (e) { b.disabled = false; toast('Gagal: ' + (e && e.message || e), true); }).batalUsulanJamaah(KODE, b.getAttribute('data-batal'));
   });
+  function mulai() {
+  data = []; usulan = [];
+  $('isi').innerHTML = '<div class="muat"><div class="putar"></div>Memuat data...</div>';
   muatUsulan(function () { if (data.length) gambar(); });
-
   google.script.run.withSuccessHandler(function (r) {
     data = r.daftar.map(function (j, i) { j.no = i + 1; return j; });
     $('judul').textContent = 'Kelompok ' + r.kelompok;
     document.title = 'Validasi Jamaah ' + r.kelompok;
-    tampilOleh(); gambar();
+    tampilOleh(); gambar(); atas();
     if (LIHAT) Array.prototype.forEach.call($('chip').children, function (x) { x.className = x.getAttribute('data-f') === 'daftar' ? 'on' : ''; });
     if (!oleh && !LIHAT) mintaNama();
   }).withFailureHandler(function (e) {
     $('isi').innerHTML = '<div class="kosong">' + esc(e && e.message || e) + '</div>';
   }).getValidasiKelompok(KODE);
+  }
+  var daftarKel = [];
+  function pilihKelompok() {
+    document.body.classList.add('memilih');
+    $('judul').textContent = 'Validasi Jamaah'; document.title = 'Validasi Jamaah'; $('oleh').innerHTML = '';
+    $('isi').innerHTML = '<div class="pilihkel"><p>Pilih kelompok Bapak/Ibu dulu:</p>' + daftarKel.map(function (k, i) {
+      return '<button data-i="' + i + '">Kelompok ' + esc(k.kelompok) + '<span>›</span></button>';
+    }).join('') + '</div>';
+    window.scrollTo(0, 0);
+  }
+  $('isi').addEventListener('click', function (e) {
+    var b = e.target.closest('.pilihkel button'); if (!b) return;
+    var k = daftarKel[+b.getAttribute('data-i')];
+    KODE = k.kode; document.body.classList.remove('memilih');
+    filter = 'semua'; kata = ''; $('cari').value = '';
+    Array.prototype.forEach.call($('chip').children, function (x) { x.className = x.getAttribute('data-f') === 'semua' ? 'on' : ''; });
+    mulai();
+  });
+  google.script.run.withSuccessHandler(function (r) {
+    if (r && r.umum) { KODE_UMUM = KODE; daftarKel = r.kelompok || []; pilihKelompok(); }
+    else mulai();
+  }).withFailureHandler(function () { mulai(); }).cekKodeValidasi(KODE);
 })();
 </script>
 </body>

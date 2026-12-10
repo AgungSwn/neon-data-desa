@@ -148,12 +148,12 @@ Berkas baru `.gs` di folder `gas/` ikut dimuat otomatis. Halaman HTML baru cukup
 ## Validasi keaktifan oleh imam kelompok
 
 1. Admin buka **`/exec?mode=validasi`** (mis. https://aplikasi-jamaah-two.vercel.app/exec?mode=validasi) dan masuk dengan password admin Aplikasi Jamaah.
-2. Tiap kelompok punya link sendiri. Tekan **Kirim WA** untuk mengirimnya ke imam kelompok itu.
-3. Imam membuka link, menulis namanya sekali, lalu menekan **Aktif / Pasif / Jeda / Pindah** di bawah tiap nama (urut Bapak-Bapak, Ibu-Ibu, Muda-Mudi, Remaja, Pra Remaja, Cabe Rawit, PAUD, Baby). Pilihan langsung tersimpan sebagai usulan di sheet **Validasi**.
+2. Ada **satu link** untuk semua kelompok. Tekan **Kirim WA** untuk mengirimnya ke para imam. Saat dibuka, imam memilih kelompoknya dulu.
+3. Setelah memilih kelompok, imam menulis namanya sekali, lalu menekan **Aktif / Pasif / Jeda / Pindah** di bawah tiap nama (urut Bapak-Bapak, Ibu-Ibu, Muda-Mudi, Remaja, Pra Remaja, Cabe Rawit, PAUD, Baby). Pilihan langsung tersimpan sebagai usulan di sheet **Validasi**.
 4. Di halaman admin, bagian **Perubahan menunggu diterapkan** berisi nama yang statusnya berbeda dari usulan imam. Centang lalu tekan **Terapkan yang dipilih**: kolom Keaktifan di sheet Jamaah ikut berubah. Jamaah Pasif, Jeda, dan Pindah tidak muncul di daftar presensi.
 5. Imam bisa menekan **+ Tambah nama** untuk mengusulkan jamaah yang belum tercantum. Usulan muncul di bagian **Usulan jamaah baru** di halaman admin: **Tambahkan** memasukkannya ke sheet Jamaah, **Tolak** membatalkannya. Usulan disimpan di sheet **Usulan Jamaah**.
 6. **Daftar Aktif** (di halaman imam, atau tombol di kartu kelompok halaman admin) berisi No, Nama, Kategori jamaah yang Aktif menurut hasil validasi, dan bisa dicetak / disimpan PDF.
-7. **Ganti link** membuat link baru untuk satu kelompok; link lama tidak bisa dibuka lagi.
+7. **Ganti link** membuat link baru; link lama tidak bisa dibuka lagi, jadi kirim ulang link barunya ke para imam.
 
 ## Kuota gratis (pantau sebulan sekali)
 

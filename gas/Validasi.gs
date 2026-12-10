@@ -22,7 +22,7 @@ var VAL_URUT_KAT_ = ['bapak bapak', 'ibu ibu', 'muda mudi', 'remaja', 'pra remaj
   g.doGet = function (e) {
     var p = (e && e.parameter) || {};
     if (p.mode === 'validasi') {
-      var kel = p.k ? _valKelompokDariKode_(p.k) : '';
+      var kel = p.k && p.k !== _valKodeUmum_(false) ? _valKelompokDariKode_(p.k) : '';
       return HtmlService.createHtmlOutputFromFile(p.k ? 'Validasi' : 'ValidasiAdmin')
         .setTitle(p.k ? 'Validasi Jamaah' + (kel ? ' ' + kel : '') : 'Rekap Validasi Jamaah')
         .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
@@ -158,6 +158,28 @@ function _valPastikanKode_() {
   if (ubah) _valProps_().setProperty('VALIDASI_KODE', JSON.stringify(semua));
   return semua;
 }
+/** Satu link untuk semua kelompok (imam memilih kelompoknya dulu). */
+function _valKodeUmum_(buat) {
+  var k = _valProps_().getProperty('VALIDASI_KODE_UMUM') || '';
+  if (!k && buat) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 14); _valProps_().setProperty('VALIDASI_KODE_UMUM', k); }
+  return k;
+}
+/** Dipanggil halaman imam saat dibuka. Link umum -> daftar kelompok untuk dipilih. */
+function cekKodeValidasi(kode) {
+  kode = String(kode || '').trim();
+  var umum = _valKodeUmum_(false);
+  if (!umum || kode !== umum) return { umum: false };
+  var semua = _valPastikanKode_();
+  return { umum: true, kelompok: _valDaftarKelompok_().map(function (k) { return { kelompok: k, kode: (semua[_valKunci_(k)] || {}).kode || '' }; }) };
+}
+function gantiLinkUmumValidasi(token) {
+  _valCekAdmin_(token);
+  var k = Utilities.getUuid().replace(/-/g, '').slice(0, 14);
+  _valProps_().setProperty('VALIDASI_KODE_UMUM', k);
+  _valProps_().deleteProperty('VALIDASI_KODE');   // kode tiap kelompok ikut diganti, link lama tidak berlaku
+  _valPastikanKode_();
+  return k;
+}
 function _valLangsung_() { return _valProps_().getProperty('VALIDASI_LANGSUNG') === '1'; }
 
 /** Tulis Keaktifan satu jamaah di sheet Jamaah. Kembali true bila berhasil. */
@@ -235,7 +257,7 @@ function getRekapValidasi(token) {
     if (!j.diterapkan && (j.pilihan !== j.status || (j.pilihan !== 'Aktif' && j.ket !== j.ketStatus)))
       p.menunggu.push({ kunci: j.id || ('n:' + j.nama + '|' + j.kelompok), nama: j.nama, kategori: j.kategori, dari: j.status, ke: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, riwayat: j.riwayat });
   });
-  return { langsung: _valLangsung_(), kelompok: urut.map(function (k) { return per[k]; }) };
+  return { langsung: _valLangsung_(), kodeUmum: _valKodeUmum_(true), kelompok: urut.map(function (k) { return per[k]; }) };
 }
 
 /** Terapkan usulan imam ke kolom Keaktifan. daftarKunci kosong = semua yang menunggu. */

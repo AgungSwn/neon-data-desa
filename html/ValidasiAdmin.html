@@ -53,7 +53,7 @@
 <div class="kop">
   <div class="t1">Desa Candi Badut · Admin</div>
   <h1>Rekap Validasi Jamaah</h1>
-  <div class="t2">Kirim link ke imam tiap kelompok, lalu terapkan hasil validasinya ke data jamaah.</div>
+  <div class="t2">Kirim link ke para imam, lalu terapkan hasil validasinya ke data jamaah.</div>
 </div>
 <main id="isi"><div class="kosong">Memuat...</div></main>
 <div class="toast" id="toast"></div>
@@ -80,20 +80,22 @@
     $('ok').onclick = kirim; $('pw').onkeydown = function (e) { if (e.key === 'Enter') kirim(); };
   }
   function gambar() {
-    var r = rekap, tunggu = 0, html = '<div class="grid">';
+    var r = rekap, tunggu = 0, lu = link(r.kodeUmum);
+    var pesanU = 'Assalamu\'alaikum. Mohon bantuan validasi keaktifan jamaah. Buka link ini, pilih kelompok Bapak/Ibu, lalu pilih Aktif / Pasif / Jeda / Pindah di tiap nama:\n' + lu;
+    var html = '<div class="kel" style="margin-bottom:10px"><h3>Link validasi (satu link untuk semua kelompok)</h3><div class="angka">Imam membuka link ini lalu memilih kelompoknya.</div>' +
+      '<div class="link">' + esc(lu) + '</div><div class="aksi">' +
+      '<a class="btn wa" target="_blank" href="https://wa.me/?text=' + encodeURIComponent(pesanU) + '">Kirim WA</a>' +
+      '<button data-salin="u">Salin link</button><a class="btn" target="_blank" href="' + esc(lu) + '">Buka</a>' +
+      '<button data-ganti="u" title="Link lama tidak bisa dipakai lagi">Ganti link</button></div></div><div class="grid">';
     r.kelompok.forEach(function (k, i) {
       tunggu += k.menunggu.length;
       var pr = k.total ? Math.round(k.sudah * 100 / k.total) : 0, l = link(k.kode);
-      var pesan = 'Assalamu\'alaikum. Mohon bantuan validasi keaktifan jamaah Kelompok ' + k.kelompok + '. Buka link ini lalu pilih Aktif / Pasif / Jeda / Pindah di tiap nama:\n' + l;
       html += '<div class="kel"><h3>' + esc(k.kelompok) + '</h3><div class="angka">' + k.sudah + ' dari ' + k.total + ' sudah dicek (' + pr + '%)</div>' +
         '<div class="bar"><i style="width:' + pr + '%"></i></div>' +
         '<div class="lencana"><span class="a">Aktif ' + k.aktif + '</span><span class="s">Pasif ' + k.pasif + '</span><span class="j">Jeda ' + k.jeda + '</span><span class="p">Pindah ' + k.pindah + '</span>' +
         (k.menunggu.length ? '<span class="m">' + k.menunggu.length + ' perubahan menunggu</span>' : '') + '</div>' +
-        '<div class="link">' + esc(l) + '</div><div class="aksi">' +
-        '<a class="btn wa" target="_blank" href="https://wa.me/?text=' + encodeURIComponent(pesan) + '">Kirim WA</a>' +
-        '<button data-salin="' + i + '">Salin link</button><a class="btn" target="_blank" href="' + esc(l) + '">Buka</a>' +
-        '<a class="btn" target="_blank" href="' + esc(l) + '&lihat=aktif">Daftar Aktif</a>' +
-        '<button data-ganti="' + i + '" title="Link lama tidak bisa dipakai lagi">Ganti link</button></div></div>';
+        '<div class="aksi"><a class="btn" target="_blank" href="' + esc(l) + '">Buka</a>' +
+        '<a class="btn" target="_blank" href="' + esc(l) + '&lihat=aktif">Daftar Aktif</a></div></div>';
     });
     html += '</div><h2><span>Usulan jamaah baru (' + usulan.length + ')</span></h2>';
     if (!usulan.length) html += '<div class="tabel"><div class="kosong">Belum ada usulan nama baru dari imam.</div></div>';
@@ -137,12 +139,11 @@
       b.disabled = true;
       google.script.run.withSuccessHandler(function (m) { toast(m); muat(); }).withFailureHandler(function (e) { b.disabled = false; gagal(e); }).prosesUsulanJamaah(token, u.kode, aksi);
     } else if (b.hasAttribute('data-salin')) {
-      var l = link(rekap.kelompok[+b.getAttribute('data-salin')].kode);
+      var l = link(rekap.kodeUmum);
       (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { toast('Link disalin'); }, function () { prompt('Salin link ini:', l); });
     } else if (b.hasAttribute('data-ganti')) {
-      var k = rekap.kelompok[+b.getAttribute('data-ganti')];
-      if (!confirm('Ganti link Kelompok ' + k.kelompok + '? Link lama tidak bisa dibuka lagi. Pilihan yang sudah tersimpan tetap aman.')) return;
-      google.script.run.withSuccessHandler(function () { toast('Link baru dibuat'); muat(); }).withFailureHandler(gagal).gantiLinkValidasi(token, k.kelompok);
+      if (!confirm('Ganti link validasi? Link lama tidak bisa dibuka lagi, jadi link baru perlu dikirim ulang ke imam. Pilihan yang sudah tersimpan tetap aman.')) return;
+      google.script.run.withSuccessHandler(function () { toast('Link baru dibuat'); muat(); }).withFailureHandler(gagal).gantiLinkUmumValidasi(token);
     } else if (b.id === 'pilihSemua') {
       var cb = document.querySelectorAll('.cb'), semua = Array.prototype.every.call(cb, function (x) { return x.checked; });
       Array.prototype.forEach.call(cb, function (x) { x.checked = !semua; });
