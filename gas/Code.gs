@@ -6011,12 +6011,12 @@ function cariInfoDapukan(q) {
 }
 
 // =====================================================================
-// KEAKTIFAN JAMAAH: Aktif / Jeda / Pindah (+ keterangan bebas)
+// KEAKTIFAN JAMAAH: Aktif / Pasif / Jeda / Pindah (+ keterangan bebas)
 // Disimpan di kolom "Keaktifan" & "Keterangan Keaktifan" (dibuat otomatis di ujung sheet Jamaah).
-// Kosong = Aktif. Jeda & Pindah tidak muncul di daftar presensi dan tidak dihitung wajib hadir.
+// Kosong = Aktif. Pasif, Jeda & Pindah tidak muncul di daftar presensi dan tidak dihitung wajib hadir.
 // =====================================================================
-var KEAKTIFAN_ = ['Aktif', 'Pasif', 'Jeda', 'Pindah'];   // Pasif tetap muncul di presensi
-function _tidakAktif_(v) { v = String(v || '').trim().toLowerCase(); return v === 'jeda' || v === 'pindah'; }
+var KEAKTIFAN_ = ['Aktif', 'Pasif', 'Jeda', 'Pindah'];
+function _tidakAktif_(v) { v = String(v || '').trim().toLowerCase(); return v === 'pasif' || v === 'jeda' || v === 'pindah'; }
 function _kolKeaktifan_(sh, buat) {
   var lc = Math.max(1, sh.getLastColumn()), head = sh.getRange(1, 1, 1, lc).getDisplayValues()[0], k = 0, ket = 0;
   head.forEach(function (h, i) { var t = String(h || '').trim().toLowerCase(); if (t === 'keaktifan') k = i + 1; if (t === 'keterangan keaktifan') ket = i + 1; });
@@ -6067,7 +6067,7 @@ function setKeaktifanJamaah(rowIndex, nilai, keterangan, namaCek) {
     L.forEach(function (x) { var i = (x.rowIndex || 0) - 2; x.keaktifan = (i >= 0 && ka[i] && String(ka[i][0]).trim()) || 'Aktif'; x.ketKeaktifan = (i >= 0 && kt[i] && String(kt[i][0]).trim()) || ''; });
     return L;
   };
-  // Presensi: Jeda & Pindah tidak ditampilkan
+  // Presensi: Pasif, Jeda & Pindah tidak ditampilkan
   var asliPres = g.getJamaahForPresensi;
   if (typeof asliPres === 'function') g.getJamaahForPresensi = function () {
     var L = asliPres.apply(this, arguments) || [], P = _petaKeaktifan_();

@@ -150,7 +150,7 @@ Berkas baru `.gs` di folder `gas/` ikut dimuat otomatis. Halaman HTML baru cukup
 1. Admin buka **`/exec?mode=validasi`** (mis. https://aplikasi-jamaah-two.vercel.app/exec?mode=validasi) dan masuk dengan password admin Aplikasi Jamaah.
 2. Tiap kelompok punya link sendiri. Tekan **Kirim WA** untuk mengirimnya ke imam kelompok itu.
 3. Imam membuka link, menulis namanya sekali, lalu menekan **Aktif / Pasif / Jeda / Pindah** di bawah tiap nama (urut Bapak-Bapak, Ibu-Ibu, Muda-Mudi, Remaja, Pra Remaja, Cabe Rawit, PAUD, Baby). Pilihan langsung tersimpan sebagai usulan di sheet **Validasi**.
-4. Di halaman admin, bagian **Perubahan menunggu diterapkan** berisi nama yang statusnya berbeda dari usulan imam. Centang lalu tekan **Terapkan yang dipilih**: kolom Keaktifan di sheet Jamaah ikut berubah. Pasif tetap muncul di presensi; Jeda dan Pindah tidak.
+4. Di halaman admin, bagian **Perubahan menunggu diterapkan** berisi nama yang statusnya berbeda dari usulan imam. Centang lalu tekan **Terapkan yang dipilih**: kolom Keaktifan di sheet Jamaah ikut berubah. Jamaah Pasif, Jeda, dan Pindah tidak muncul di daftar presensi.
 5. **Ganti link** membuat link baru untuk satu kelompok; link lama tidak bisa dibuka lagi.
 
 ## Kuota gratis (pantau sebulan sekali)
