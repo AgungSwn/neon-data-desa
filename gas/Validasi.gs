@@ -24,7 +24,7 @@ var VAL_URUT_KAT_ = ['bapak bapak', 'ibu ibu', 'muda mudi', 'remaja', 'pra remaj
     if (p.mode === 'validasi') {
       var kel = p.k && p.k !== _valKodeUmum_(false) ? _valKelompokDariKode_(p.k) : '';
       return HtmlService.createHtmlOutputFromFile(p.k ? 'Validasi' : 'ValidasiAdmin')
-        .setTitle(p.k ? 'Validasi Jamaah' + (kel ? ' ' + kel : '') : 'Rekap Validasi Jamaah')
+        .setTitle(p.k ? (kel ? 'Validasi Jamaah ' + kel : 'Form Validasi Jamaah Kelompok') : 'Rekap Validasi Jamaah')
         .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
         .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
     }

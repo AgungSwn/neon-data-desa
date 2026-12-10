@@ -1,0 +1,13 @@
+{
+  "id": "/validasi",
+  "name": "Form Validasi Jamaah Kelompok",
+  "short_name": "Validasi Jamaah",
+  "display": "standalone",
+  "background_color": "#f3f6f7",
+  "theme_color": "#D6249F",
+  "icons": [
+    { "src": "/ikon-validasi/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/ikon-validasi/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/ikon-validasi/ikon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
