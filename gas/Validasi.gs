@@ -1,0 +1,260 @@
+/**
+ * =====================================================================
+ *  VALIDASI KEAKTIFAN JAMAAH OLEH IMAM KELOMPOK
+ *
+ *  - Imam kelompok membuka link khusus kelompoknya:  /exec?mode=validasi&k=KODE
+ *    lalu memilih Aktif / Jeda / Pindah di samping tiap nama.
+ *  - Pilihan imam disimpan di sheet "Validasi" sebagai USULAN.
+ *    Kolom Keaktifan di sheet Jamaah baru berubah setelah admin menekan "Terapkan"
+ *    (kecuali admin menyalakan "Terapkan langsung").
+ *  - Halaman admin (rekap + link tiap kelompok):  /exec?mode=validasi
+ *    memakai password admin Aplikasi Jamaah yang sama.
+ *  - Pilihan sama dengan kolom Keaktifan (Jeda/Pindah tidak masuk daftar presensi).
+ * =====================================================================
+ */
+var VAL_SHEET_ = 'Validasi';
+var VAL_HEADER_ = ['ID Jamaah', 'Nama', 'Kelompok', 'Pilihan', 'Keterangan', 'Oleh', 'Waktu', 'Diterapkan'];
+var VAL_KE_KEAKTIFAN_ = { Aktif: 'Aktif', Jeda: 'Jeda', Pindah: 'Pindah' };
+var VAL_URUT_KAT_ = ['bapak bapak', 'ibu ibu', 'muda mudi', 'remaja', 'pra remaja', 'cabe rawit', 'paud', 'baby'];
+
+(function () {
+  var g = this, asliDoGet = g.doGet;
+  g.doGet = function (e) {
+    var p = (e && e.parameter) || {};
+    if (p.mode === 'validasi') {
+      var kel = p.k ? _valKelompokDariKode_(p.k) : '';
+      return HtmlService.createHtmlOutputFromFile(p.k ? 'Validasi' : 'ValidasiAdmin')
+        .setTitle(p.k ? 'Validasi Jamaah' + (kel ? ' ' + kel : '') : 'Rekap Validasi Jamaah')
+        .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    }
+    return asliDoGet.apply(this, arguments);
+  };
+})();
+
+/* ------------------------------------------------------------ pembantu */
+function _valKunci_(s) { return String(s == null ? '' : s).replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); }
+function _valProps_() { return PropertiesService.getScriptProperties(); }
+function _valKodeSemua_() {
+  try { return JSON.parse(_valProps_().getProperty('VALIDASI_KODE') || '{}') || {}; } catch (e) { return {}; }
+}
+function _valKelompokDariKode_(kode) {
+  kode = String(kode || '').trim();
+  if (!/^[a-z0-9]{8,40}$/i.test(kode)) return '';
+  var semua = _valKodeSemua_();
+  for (var k in semua) if (semua[k] && semua[k].kode === kode) return semua[k].kelompok;
+  return '';
+}
+function _valCekAdmin_(token) {
+  if (!_tokenAdminSah_(token)) throw new Error('SESI_ADMIN_HABIS');
+}
+function _valSheet_(buat) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(VAL_SHEET_);
+  if (!sh && buat) {
+    sh = ss.insertSheet(VAL_SHEET_);
+    sh.getRange(1, 1, 1, VAL_HEADER_.length).setValues([VAL_HEADER_]).setFontWeight('bold');
+  }
+  return sh;
+}
+/** { kunci: {baris, id, nama, kelompok, pilihan, ket, oleh, waktu, diterapkan} } — kunci = "id:.." atau "n:nama|kelompok" */
+function _valBaca_() {
+  var sh = _valSheet_(false), out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, VAL_HEADER_.length).getValues();
+  v.forEach(function (r, i) {
+    var id = String(r[0] || '').trim(), nama = String(r[1] || '').trim(), kel = String(r[2] || '').trim();
+    if (!id && !nama) return;
+    var k = id ? 'id:' + id : 'n:' + _lowNama_(nama) + '|' + _valKunci_(kel);
+    out[k] = { baris: i + 2, id: id, nama: nama, kelompok: kel, pilihan: String(r[3] || '').trim(), ket: String(r[4] || '').trim(),
+      oleh: String(r[5] || '').trim(), waktu: _valTgl_(r[6], true), diterapkan: _valTgl_(r[7], true) };
+  });
+  return out;
+}
+function _valTgl_(v, jam) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone() || 'Asia/Jakarta', jam ? 'dd/MM/yyyy HH:mm' : 'yyyy-MM-dd');
+  return String(v || '').trim();
+}
+var VAL_BLN_ = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+function _valUmur_(d) {
+  if (!(d instanceof Date) || isNaN(d.getTime())) return null;
+  var tz = Session.getScriptTimeZone() || 'Asia/Jakarta';
+  var a = Utilities.formatDate(d, tz, 'yyyy-MM-dd').split('-').map(Number), b = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd').split('-').map(Number);
+  var u = b[0] - a[0] - ((b[1] < a[1] || (b[1] === a[1] && b[2] < a[2])) ? 1 : 0);
+  return u >= 0 && u < 130 ? u : null;
+}
+function _valTglIndo_(d) {
+  if (!(d instanceof Date) || isNaN(d.getTime())) return '';
+  var p = Utilities.formatDate(d, Session.getScriptTimeZone() || 'Asia/Jakarta', 'yyyy-MM-dd').split('-').map(Number);
+  return p[2] + ' ' + VAL_BLN_[p[1] - 1] + ' ' + p[0];
+}
+function _valStatusTampil_(keaktifan) {
+  var v = String(keaktifan || '').trim().toLowerCase();
+  if (v === 'jeda' || v === 'pasif') return 'Jeda';
+  if (v === 'pindah') return 'Pindah';
+  return 'Aktif';
+}
+/** Semua jamaah (opsional satu kelompok) lengkap dengan status sekarang & usulan imam. */
+function _valJamaah_(kelompok) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Jamaah');
+  if (!sh || sh.getLastRow() < 2) return [];
+  var kolId = _kolomIdJamaah_(sh), K = _kolKeaktifan_(sh, false);
+  var n = sh.getLastRow() - 1, lc = sh.getLastColumn();
+  var v = sh.getRange(2, 1, n, lc).getValues();
+  var kKel = kelompok ? _valKunci_(kelompok) : '', usul = _valBaca_(), out = [];
+  for (var i = 0; i < n; i++) {
+    var r = v[i], nama = String(r[0] || '').trim();
+    if (!nama) continue;
+    var kel = String(r[2] || '').trim();
+    if (kKel && _valKunci_(kel) !== kKel) continue;
+    var id = String(r[kolId - 1] || '').trim();
+    var u = (id && usul['id:' + id]) || usul['n:' + _lowNama_(nama) + '|' + _valKunci_(kel)] || null;
+    var tgl = r[8] instanceof Date ? r[8] : null;
+    var kat = String(r[3] || '').trim(), ik = VAL_URUT_KAT_.indexOf(_valKunci_(kat));
+    var ka = K.k ? String(r[K.k - 1] || '').trim() : '', kt = K.ket ? String(r[K.ket - 1] || '').trim() : '';
+    out.push({
+      baris: i + 2, id: id, nama: nama, kelompok: kel, kategori: kat, urutKat: ik < 0 ? 99 : ik,
+      gender: /^p/i.test(String(r[4] || '').trim()) ? 'P' : (String(r[4] || '').trim() ? 'L' : ''),
+      tempat: String(r[7] || '').trim(), tglLahir: tgl ? _valTglIndo_(tgl) : String(r[8] || '').trim(), umur: _valUmur_(tgl),
+      status: _valStatusTampil_(ka), ketStatus: kt,
+      pilihan: u ? u.pilihan : '', ket: u ? u.ket : '', oleh: u ? u.oleh : '', waktu: u ? u.waktu : '', diterapkan: u ? u.diterapkan : ''
+    });
+  }
+  var bersih = function (s) { return _lowNama_(String(s).replace(/^(p|b|bp|bu|ibu|bapak)\.\s*/i, '')); };
+  out.sort(function (a, b) {
+    return a.urutKat - b.urutKat || (a.urutKat === 99 ? a.kategori.localeCompare(b.kategori) : 0) ||
+      (a.gender === b.gender ? 0 : a.gender === 'L' ? -1 : 1) || bersih(a.nama).localeCompare(bersih(b.nama));
+  });
+  return out;
+}
+function _valDaftarKelompok_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Jamaah'), ada = {}, out = [];
+  if (sh && sh.getLastRow() >= 2) {
+    sh.getRange(2, 3, sh.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) {
+      var k = String(r[0] || '').replace(/\s+/g, ' ').trim();
+      if (k && !ada[_valKunci_(k)]) { ada[_valKunci_(k)] = 1; out.push(k); }
+    });
+  }
+  return out.sort();
+}
+/** Pastikan tiap kelompok punya kode link. */
+function _valPastikanKode_() {
+  var semua = _valKodeSemua_(), ubah = false;
+  _valDaftarKelompok_().forEach(function (k) {
+    var key = _valKunci_(k);
+    if (!semua[key]) { semua[key] = { kelompok: k, kode: Utilities.getUuid().replace(/-/g, '').slice(0, 14) }; ubah = true; }
+  });
+  if (ubah) _valProps_().setProperty('VALIDASI_KODE', JSON.stringify(semua));
+  return semua;
+}
+function _valLangsung_() { return _valProps_().getProperty('VALIDASI_LANGSUNG') === '1'; }
+
+/** Tulis Keaktifan satu jamaah di sheet Jamaah. Kembali true bila berhasil. */
+function _valTerapkanSatu_(shJ, K, j, pilihan, ket) {
+  var nilai = VAL_KE_KEAKTIFAN_[pilihan];
+  if (!nilai) return false;
+  // pastikan barisnya masih orang yang sama
+  if (_lowNama_(shJ.getRange(j.baris, 1).getDisplayValue()) !== _lowNama_(j.nama)) return false;
+  shJ.getRange(j.baris, K.k).setValue(nilai === 'Aktif' ? '' : nilai);
+  shJ.getRange(j.baris, K.ket).setValue(nilai === 'Aktif' ? '' : String(ket || '').trim());
+  return true;
+}
+
+/* ============================================================ UNTUK IMAM */
+
+/** Data halaman imam. kode = kode link kelompok. */
+function getValidasiKelompok(kode) {
+  var kel = _valKelompokDariKode_(kode);
+  if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
+  return { kelompok: kel, langsung: _valLangsung_(), daftar: _valJamaah_(kel).map(function (j) {
+    return { id: j.id, nama: j.nama, kategori: j.kategori, gender: j.gender, tempat: j.tempat, tglLahir: j.tglLahir, umur: j.umur,
+      status: j.status, pilihan: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, diterapkan: j.diterapkan, kunci: j.id || ('n:' + j.nama) };
+  }) };
+}
+
+/** Simpan pilihan imam. pilihan: Aktif | Jeda | Pindah | '' (batal). */
+function simpanValidasi(kode, kunci, pilihan, ket, oleh) {
+  var kel = _valKelompokDariKode_(kode);
+  if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
+  pilihan = String(pilihan || '').trim();
+  if (pilihan && !VAL_KE_KEAKTIFAN_[pilihan]) throw new Error('Pilihan tidak dikenal.');
+  ket = String(ket || '').trim().slice(0, 200);
+  oleh = String(oleh || '').trim().slice(0, 60);
+  kunci = String(kunci || '');
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var j = _valJamaah_(kel).filter(function (x) { return (x.id || ('n:' + x.nama)) === kunci; })[0];
+    if (!j) throw new Error('Data jamaah tidak ditemukan di Kelompok ' + kel + '. Muat ulang halaman.');
+    var sh = _valSheet_(true), usul = _valBaca_();
+    var u = (j.id && usul['id:' + j.id]) || usul['n:' + _lowNama_(j.nama) + '|' + _valKunci_(j.kelompok)];
+    var kini = new Date(), diterapkan = '';
+    if (pilihan && _valLangsung_()) {
+      var shJ = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Jamaah'), K = _kolKeaktifan_(shJ, true);
+      if (_valTerapkanSatu_(shJ, K, j, pilihan, ket)) diterapkan = kini;
+    }
+    var baris = [j.id, j.nama, j.kelompok, pilihan, pilihan ? ket : '', oleh, kini, diterapkan];
+    if (u) sh.getRange(u.baris, 1, 1, VAL_HEADER_.length).setValues([baris]);
+    else if (pilihan) sh.appendRow(baris);
+    return { kunci: kunci, pilihan: pilihan, ket: pilihan ? ket : '', oleh: oleh, waktu: _valTgl_(kini, true),
+      diterapkan: diterapkan ? _valTgl_(diterapkan, true) : '', status: diterapkan ? pilihan : j.status };
+  } finally { lock.releaseLock(); }
+}
+
+/* ============================================================ UNTUK ADMIN */
+
+function getRekapValidasi(token) {
+  _valCekAdmin_(token);
+  var kode = _valPastikanKode_(), semua = _valJamaah_(''), per = {}, urut = [];
+  _valDaftarKelompok_().forEach(function (k) {
+    var key = _valKunci_(k);
+    per[key] = { kelompok: k, kode: (kode[key] || {}).kode || '', total: 0, sudah: 0, aktif: 0, jeda: 0, pindah: 0, menunggu: [] };
+    urut.push(key);
+  });
+  semua.forEach(function (j) {
+    var p = per[_valKunci_(j.kelompok)]; if (!p) return;
+    p.total++;
+    if (!j.pilihan) return;
+    p.sudah++;
+    p[j.pilihan.toLowerCase()]++;
+    if (!j.diterapkan && (j.pilihan !== j.status || (j.pilihan !== 'Aktif' && j.ket !== j.ketStatus)))
+      p.menunggu.push({ kunci: j.id || ('n:' + j.nama + '|' + j.kelompok), nama: j.nama, kategori: j.kategori, dari: j.status, ke: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu });
+  });
+  return { langsung: _valLangsung_(), kelompok: urut.map(function (k) { return per[k]; }) };
+}
+
+/** Terapkan usulan imam ke kolom Keaktifan. daftarKunci kosong = semua yang menunggu. */
+function terapkanValidasi(token, daftarKunci) {
+  _valCekAdmin_(token);
+  var pilih = {}; (daftarKunci || []).forEach(function (k) { pilih[String(k)] = 1; });
+  var semuaDipilih = !daftarKunci || !daftarKunci.length;
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var shJ = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Jamaah'), K = _kolKeaktifan_(shJ, true);
+    var sh = _valSheet_(true), kini = new Date(), ok = 0, gagal = [], usul = _valBaca_();
+    _valJamaah_('').forEach(function (j) {
+      if (!j.pilihan || j.diterapkan) return;
+      var kunci = j.id || ('n:' + j.nama + '|' + j.kelompok);
+      if (!semuaDipilih && !pilih[kunci]) return;
+      var u = (j.id && usul['id:' + j.id]) || usul['n:' + _lowNama_(j.nama) + '|' + _valKunci_(j.kelompok)];
+      if (!u) return;
+      if (_valTerapkanSatu_(shJ, K, j, j.pilihan, j.ket)) { sh.getRange(u.baris, 8).setValue(kini); ok++; }
+      else gagal.push(j.nama);
+    });
+    return { ok: ok, gagal: gagal };
+  } finally { lock.releaseLock(); }
+}
+
+/** Ganti link satu kelompok (link lama tidak berlaku lagi). */
+function gantiLinkValidasi(token, kelompok) {
+  _valCekAdmin_(token);
+  var semua = _valPastikanKode_(), key = _valKunci_(kelompok);
+  if (!semua[key]) throw new Error('Kelompok tidak ditemukan.');
+  semua[key].kode = Utilities.getUuid().replace(/-/g, '').slice(0, 14);
+  _valProps_().setProperty('VALIDASI_KODE', JSON.stringify(semua));
+  return semua[key].kode;
+}
+
+function aturValidasiLangsung(token, langsung) {
+  _valCekAdmin_(token);
+  _valProps_().setProperty('VALIDASI_LANGSUNG', langsung ? '1' : '0');
+  return !!langsung;
+}

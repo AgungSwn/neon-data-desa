@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1d3e4f">
+<title>Rekap Validasi Jamaah</title>
+<style>
+  :root{--biru:#1d3e4f;--biru2:#2b5568;--emas:#d8bb8c;--emas2:#a8874f;--latar:#f3f6f7;--garis:#e2e9ec;--teks:#1f2d33;--redup:#6b7c85;
+        --hijau:#15803d;--hijau-l:#dcfce7;--kuning:#b45309;--kuning-l:#fef3c7;--merah:#b91c1c;--merah-l:#fee2e2}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--latar);color:var(--teks);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+  .kop{background:var(--biru);color:#fff;padding:16px;border-bottom:4px solid var(--emas)}
+  .kop .t1{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--emas);font-weight:700}
+  .kop h1{margin:4px 0 2px;font-size:21px;font-weight:800}
+  .kop .t2{font-size:13px;color:#c9d6dc}
+  main{padding:12px;max-width:900px;margin:0 auto 60px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+  .kel{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:14px;border-top:4px solid var(--emas)}
+  .kel h3{margin:0;color:var(--biru);font-size:17px}
+  .angka{font-size:13px;color:var(--redup);margin:4px 0 8px}
+  .bar{height:8px;background:#eef3f5;border-radius:6px;overflow:hidden;margin-bottom:8px}
+  .bar i{display:block;height:100%;background:var(--emas)}
+  .lencana{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .lencana span{font-size:12px;font-weight:700;padding:3px 8px;border-radius:9px}
+  .a{background:var(--hijau-l);color:var(--hijau)} .j{background:var(--kuning-l);color:var(--kuning)} .p{background:var(--merah-l);color:var(--merah)} .m{background:#e9f0f3;color:var(--biru)}
+  .link{font-size:12px;word-break:break-all;background:#f7fafb;border:1px dashed var(--garis);border-radius:8px;padding:6px 8px;color:var(--biru2);margin-bottom:8px}
+  .aksi{display:flex;gap:6px;flex-wrap:wrap}
+  button,.btn{border:1px solid var(--garis);background:#fff;color:var(--biru);border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
+  .utama{background:var(--biru);color:#fff;border-color:var(--biru)}
+  .wa{background:#16a34a;color:#fff;border-color:#16a34a}
+  button:disabled{opacity:.5}
+  h2{margin:22px 0 8px;font-size:16px;color:var(--biru);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .tabel{background:#fff;border:1px solid var(--garis);border-radius:14px;overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{background:#e9f0f3;color:var(--biru);text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:2px solid var(--emas)}
+  td{padding:8px 10px;border-bottom:1px solid var(--garis);vertical-align:top}
+  td.kecil{font-size:12px;color:var(--redup)}
+  .sub td{background:var(--biru);color:#fff;font-weight:700;border-left:5px solid var(--emas)}
+  .st{font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;white-space:nowrap}
+  .st.Aktif{background:var(--hijau-l);color:var(--hijau)} .st.Jeda{background:var(--kuning-l);color:var(--kuning)} .st.Pindah{background:var(--merah-l);color:var(--merah)}
+  .kosong{padding:24px;text-align:center;color:var(--redup)}
+  .masuk{max-width:360px;margin:40px auto;background:#fff;border-radius:16px;padding:20px;border-top:5px solid var(--emas)}
+  .masuk input{width:100%;padding:12px;border:1px solid var(--garis);border-radius:10px;font-size:15px;margin:10px 0}
+  .masuk button{width:100%;padding:12px}
+  .galat{color:var(--merah);font-size:13px;min-height:18px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--biru);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;transition:transform .25s;z-index:20}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+  @media (max-width:600px){ td.sembunyi,th.sembunyi{display:none} }
+</style>
+</head>
+<body>
+<div class="kop">
+  <div class="t1">Desa Candi Badut · Admin</div>
+  <h1>Rekap Validasi Jamaah</h1>
+  <div class="t2">Kirim link ke imam tiap kelompok, lalu terapkan hasil validasinya ke data jamaah.</div>
+</div>
+<main id="isi"><div class="kosong">Memuat...</div></main>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  var token = '', rekap = null, $ = function (id) { return document.getElementById(id); };
+  try { token = localStorage.getItem('tokenAdmin') || sessionStorage.getItem('tokenAdmin') || ''; } catch (e) {}
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var tt; function toast(t) { var el = $('toast'); el.textContent = t; el.className = 'toast on'; clearTimeout(tt); tt = setTimeout(function () { el.className = 'toast'; }, 2200); }
+  function link(kode) { return location.origin + location.pathname + '?mode=validasi&k=' + kode; }
+  function gagal(e) {
+    var m = String(e && e.message || e);
+    if (/SESI_ADMIN_HABIS/.test(m)) return masuk();
+    toast('Gagal: ' + m);
+  }
+  function masuk() {
+    $('isi').innerHTML = '<div class="masuk"><b style="color:var(--biru)">Masuk sebagai admin</b><div style="font-size:13px;color:var(--redup);margin-top:4px">Pakai password admin Aplikasi Jamaah.</div>' +
+      '<input type="password" id="pw" placeholder="Password admin" autofocus><div class="galat" id="gl"></div><button class="utama" id="ok">Masuk</button></div>';
+    var kirim = function () {
+      $('ok').disabled = true; $('gl').textContent = '';
+      google.script.run.withSuccessHandler(function (t) { token = t; try { localStorage.setItem('tokenAdmin', t); } catch (e) {} muat(); })
+        .withFailureHandler(function (e) { $('ok').disabled = false; $('gl').textContent = String(e && e.message || e); }).masukAdmin($('pw').value);
+    };
+    $('ok').onclick = kirim; $('pw').onkeydown = function (e) { if (e.key === 'Enter') kirim(); };
+  }
+  function gambar() {
+    var r = rekap, tunggu = 0, html = '<div class="grid">';
+    r.kelompok.forEach(function (k, i) {
+      tunggu += k.menunggu.length;
+      var pr = k.total ? Math.round(k.sudah * 100 / k.total) : 0, l = link(k.kode);
+      var pesan = 'Assalamu\'alaikum. Mohon bantuan validasi keaktifan jamaah Kelompok ' + k.kelompok + '. Buka link ini lalu pilih Aktif / Jeda / Pindah di tiap nama:\n' + l;
+      html += '<div class="kel"><h3>' + esc(k.kelompok) + '</h3><div class="angka">' + k.sudah + ' dari ' + k.total + ' sudah dicek (' + pr + '%)</div>' +
+        '<div class="bar"><i style="width:' + pr + '%"></i></div>' +
+        '<div class="lencana"><span class="a">Aktif ' + k.aktif + '</span><span class="j">Jeda ' + k.jeda + '</span><span class="p">Pindah ' + k.pindah + '</span>' +
+        (k.menunggu.length ? '<span class="m">' + k.menunggu.length + ' perubahan menunggu</span>' : '') + '</div>' +
+        '<div class="link">' + esc(l) + '</div><div class="aksi">' +
+        '<a class="btn wa" target="_blank" href="https://wa.me/?text=' + encodeURIComponent(pesan) + '">Kirim WA</a>' +
+        '<button data-salin="' + i + '">Salin link</button><a class="btn" target="_blank" href="' + esc(l) + '">Buka</a>' +
+        '<button data-ganti="' + i + '" title="Link lama tidak bisa dipakai lagi">Ganti link</button></div></div>';
+    });
+    html += '</div><h2><span>Perubahan menunggu diterapkan (' + tunggu + ')</span>' +
+      (tunggu ? '<span><button id="pilihSemua">Pilih semua</button> <button class="utama" id="terapkan">Terapkan yang dipilih</button></span>' : '') + '</h2>';
+    if (!tunggu) html += '<div class="tabel"><div class="kosong">Belum ada perubahan dari imam. Nama yang dipilih sama dengan status sekarang tidak ditampilkan di sini.</div></div>';
+    else {
+      html += '<div class="tabel"><table><thead><tr><th></th><th>Nama</th><th>Perubahan</th><th class="sembunyi">Keterangan</th><th class="sembunyi">Oleh</th></tr></thead><tbody>';
+      r.kelompok.forEach(function (k) {
+        if (!k.menunggu.length) return;
+        html += '<tr class="sub"><td colspan="5">Kelompok ' + esc(k.kelompok) + '</td></tr>';
+        k.menunggu.forEach(function (m) {
+          html += '<tr><td><input type="checkbox" class="cb" value="' + esc(m.kunci) + '" checked></td><td><b>' + esc(m.nama) + '</b><div class="kecil" style="font-size:12px;color:var(--redup)">' + esc(m.kategori) + '</div></td>' +
+            '<td><span class="st ' + m.dari + '">' + m.dari + '</span> → <span class="st ' + m.ke + '">' + m.ke + '</span></td>' +
+            '<td class="kecil sembunyi">' + esc(m.ket || '-') + '</td><td class="kecil sembunyi">' + esc(m.oleh || '-') + '<br>' + esc(m.waktu) + '</td></tr>';
+        });
+      });
+      html += '</tbody></table></div>';
+    }
+    html += '<p style="font-size:12.5px;color:var(--redup);margin-top:14px">Setelah diterapkan, kolom Keaktifan di Aplikasi Jamaah ikut berubah. Jamaah berstatus Jeda dan Pindah tidak muncul di daftar presensi.</p>';
+    $('isi').innerHTML = html;
+  }
+  function muat() {
+    google.script.run.withSuccessHandler(function (r) { rekap = r; gambar(); }).withFailureHandler(gagal).getRekapValidasi(token);
+  }
+  $('isi').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-salin')) {
+      var l = link(rekap.kelompok[+b.getAttribute('data-salin')].kode);
+      (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(function () { toast('Link disalin'); }, function () { prompt('Salin link ini:', l); });
+    } else if (b.hasAttribute('data-ganti')) {
+      var k = rekap.kelompok[+b.getAttribute('data-ganti')];
+      if (!confirm('Ganti link Kelompok ' + k.kelompok + '? Link lama tidak bisa dibuka lagi. Pilihan yang sudah tersimpan tetap aman.')) return;
+      google.script.run.withSuccessHandler(function () { toast('Link baru dibuat'); muat(); }).withFailureHandler(gagal).gantiLinkValidasi(token, k.kelompok);
+    } else if (b.id === 'pilihSemua') {
+      var cb = document.querySelectorAll('.cb'), semua = Array.prototype.every.call(cb, function (x) { return x.checked; });
+      Array.prototype.forEach.call(cb, function (x) { x.checked = !semua; });
+    } else if (b.id === 'terapkan') {
+      var kunci = Array.prototype.filter.call(document.querySelectorAll('.cb'), function (x) { return x.checked; }).map(function (x) { return x.value; });
+      if (!kunci.length) return toast('Belum ada yang dipilih');
+      if (!confirm('Terapkan ' + kunci.length + ' perubahan ke data jamaah?')) return;
+      b.disabled = true; b.textContent = 'Menerapkan...';
+      google.script.run.withSuccessHandler(function (h) {
+        toast(h.ok + ' perubahan diterapkan' + (h.gagal.length ? ', gagal: ' + h.gagal.join(', ') : ''));
+        muat();
+      }).withFailureHandler(function (e) { b.disabled = false; b.textContent = 'Terapkan yang dipilih'; gagal(e); }).terapkanValidasi(token, kunci);
+    }
+  });
+  if (token) muat(); else masuk();
+})();
+</script>
+</body>
+</html>

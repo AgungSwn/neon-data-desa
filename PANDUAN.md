@@ -145,6 +145,14 @@ Berkas baru `.gs` di folder `gas/` ikut dimuat otomatis. Halaman HTML baru cukup
 - **Sesi otomatis harian** dijalankan Vercel Cron sekitar pukul 00.01–01.00 WIB.
 - Fungsi yang dulu dijalankan dari editor (mis. `aturAkunAdminHP`) tidak bisa dijalankan dari editor lagi. Pengaturan yang sudah ada ikut pindah.
 
+## Validasi keaktifan oleh imam kelompok
+
+1. Admin buka **`/exec?mode=validasi`** (mis. https://aplikasi-jamaah-two.vercel.app/exec?mode=validasi) dan masuk dengan password admin Aplikasi Jamaah.
+2. Tiap kelompok punya link sendiri. Tekan **Kirim WA** untuk mengirimnya ke imam kelompok itu.
+3. Imam membuka link, menulis namanya sekali, lalu menekan **Aktif / Jeda / Pindah** di bawah tiap nama (urut Bapak-Bapak, Ibu-Ibu, Muda-Mudi, Remaja, Pra Remaja, Cabe Rawit, PAUD, Baby). Pilihan langsung tersimpan sebagai usulan di sheet **Validasi**.
+4. Di halaman admin, bagian **Perubahan menunggu diterapkan** berisi nama yang statusnya berbeda dari usulan imam. Centang lalu tekan **Terapkan yang dipilih**: kolom Keaktifan di sheet Jamaah ikut berubah.
+5. **Ganti link** membuat link baru untuk satu kelompok; link lama tidak bisa dibuka lagi.
+
 ## Kuota gratis (pantau sebulan sekali)
 
 - **Neon Free:** penyimpanan 1 GB, 100 CU-jam komputasi, dan transfer data 5 GB per bulan. Lihat di Neon → **Usage**. Database tidur sendiri setelah 5 menit tidak dipakai, jadi pembukaan pertama bisa lambat 1–2 detik.

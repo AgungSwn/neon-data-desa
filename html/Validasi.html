@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1d3e4f">
+<title>Validasi Jamaah</title>
+<style>
+  :root{--biru:#1d3e4f;--biru2:#2b5568;--emas:#d8bb8c;--emas2:#a8874f;--latar:#f3f6f7;--garis:#e2e9ec;--teks:#1f2d33;--redup:#6b7c85;
+        --hijau:#15803d;--hijau-l:#dcfce7;--kuning:#b45309;--kuning-l:#fef3c7;--merah:#b91c1c;--merah-l:#fee2e2}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--latar);color:var(--teks);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+  .kop{background:var(--biru);color:#fff;padding:16px 16px 14px;border-bottom:4px solid var(--emas)}
+  .kop .t1{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--emas);font-weight:700}
+  .kop h1{margin:4px 0 2px;font-size:21px;font-weight:800}
+  .kop .t2{font-size:13px;color:#c9d6dc}
+  .kemajuan{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:13px}
+  .bar{flex:1;height:8px;background:#ffffff26;border-radius:6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--emas);transition:width .3s}
+  .alat{position:sticky;top:0;z-index:5;background:var(--latar);padding:10px 12px 8px;border-bottom:1px solid var(--garis)}
+  .cari{width:100%;padding:11px 14px;border:1px solid var(--garis);border-radius:12px;font-size:15px;background:#fff;outline:none}
+  .cari:focus{border-color:var(--biru2)}
+  .chip{display:flex;gap:8px;margin-top:8px;overflow-x:auto}
+  .chip button{flex:none;border:1px solid var(--garis);background:#fff;color:var(--biru);padding:6px 12px;border-radius:20px;font-size:13px;font-weight:600}
+  .chip button.on{background:var(--biru);color:#fff;border-color:var(--biru)}
+  main{padding:4px 12px 90px;max-width:720px;margin:0 auto}
+  h2{position:sticky;top:var(--atas,96px);z-index:4;margin:16px 0 8px;padding:8px 12px;background:var(--biru);color:#fff;border-left:5px solid var(--emas);border-radius:8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+  h2 small{font-weight:500;color:#e8d6b5;font-size:12px}
+  .kartu{background:#fff;border:1px solid var(--garis);border-radius:14px;padding:12px;margin-bottom:8px}
+  .kartu.selesai{border-left:4px solid var(--emas)}
+  .atas{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .nama{font-weight:700;color:var(--biru);font-size:15.5px}
+  .no{color:var(--redup);font-weight:600;margin-right:4px}
+  .info{font-size:12.5px;color:var(--redup);margin-top:3px}
+  .skr{flex:none;font-size:11px;font-weight:700;padding:3px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+  .skr.Aktif{background:#eef3f5;color:var(--redup)} .skr.Jeda{background:var(--kuning-l);color:var(--kuning)} .skr.Pindah{background:var(--merah-l);color:var(--merah)}
+  .pilih{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+  .pilih button{border:1.5px solid var(--garis);background:#fff;border-radius:10px;padding:10px 4px;font-size:14px;font-weight:700;color:var(--redup)}
+  .pilih button[data-p=Aktif].on{background:var(--hijau-l);border-color:var(--hijau);color:var(--hijau)}
+  .pilih button[data-p=Jeda].on{background:var(--kuning-l);border-color:var(--kuning);color:var(--kuning)}
+  .pilih button[data-p=Pindah].on{background:var(--merah-l);border-color:var(--merah);color:var(--merah)}
+  .pilih button:disabled{opacity:.6}
+  .ket{margin-top:8px;width:100%;padding:9px 12px;border:1px solid var(--garis);border-radius:10px;font-size:14px;outline:none}
+  .catatan{font-size:11.5px;color:var(--redup);margin-top:6px}
+  .catatan b{color:var(--emas2)}
+  .kosong{text-align:center;color:var(--redup);padding:40px 10px}
+  .muat{display:flex;flex-direction:column;align-items:center;gap:12px;padding:60px 0;color:var(--biru)}
+  .putar{width:32px;height:32px;border:4px solid var(--garis);border-top-color:var(--biru);border-radius:50%;animation:p .8s linear infinite}
+  @keyframes p{to{transform:rotate(360deg)}}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--biru);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;transition:transform .25s;z-index:20;max-width:90%;box-shadow:0 6px 20px #0003}
+  .toast.on{transform:translateX(-50%) translateY(0)} .toast.galat{background:var(--merah)}
+  .modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:30;padding:20px}
+  .modal.on{display:flex}
+  .modal .isi{background:#fff;border-radius:16px;padding:20px;max-width:380px;width:100%;border-top:5px solid var(--emas)}
+  .modal h3{margin:0 0 6px;color:var(--biru)} .modal p{margin:0 0 12px;color:var(--redup);font-size:14px}
+  .modal input{width:100%;padding:12px;border:1px solid var(--garis);border-radius:10px;font-size:15px;margin-bottom:12px}
+  .tombol{width:100%;padding:12px;border:0;border-radius:10px;background:var(--biru);color:#fff;font-weight:700;font-size:15px}
+  .bantuan{font-size:12.5px;color:var(--redup);background:#fff;border:1px dashed var(--emas);border-radius:12px;padding:10px 12px;margin:12px 0 4px;line-height:1.5}
+  .oleh{color:#c9d6dc;font-size:12px;margin-top:6px} .oleh a{color:var(--emas);}
+</style>
+</head>
+<body>
+<div class="kop">
+  <div class="t1">Desa Candi Badut</div>
+  <h1 id="judul">Validasi Jamaah</h1>
+  <div class="t2">Tandai keaktifan tiap jamaah: Aktif, Jeda, atau Pindah.</div>
+  <div class="kemajuan"><div class="bar"><i id="bar"></i></div><span id="hitung">0 / 0</span></div>
+  <div class="oleh" id="oleh"></div>
+</div>
+<div class="alat">
+  <input class="cari" id="cari" type="search" placeholder="Cari nama...">
+  <div class="chip" id="chip">
+    <button data-f="semua" class="on">Semua</button>
+    <button data-f="belum">Belum dicek</button>
+    <button data-f="Jeda">Jeda</button>
+    <button data-f="Pindah">Pindah</button>
+  </div>
+</div>
+<main id="isi"><div class="muat"><div class="putar"></div>Memuat data...</div></main>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modalNama"><div class="isi">
+  <h3>Assalamu'alaikum</h3>
+  <p>Tulis nama Bapak/Ibu dulu, supaya admin tahu siapa yang memvalidasi.</p>
+  <input id="inNama" placeholder="Nama imam / pengurus" maxlength="60">
+  <button class="tombol" id="okNama">Mulai</button>
+</div></div>
+<script>
+(function () {
+  var KODE = new URLSearchParams(location.search).get('k') || '';
+  var KAT_LABEL = { 'bapak bapak': 'Bapak-Bapak', 'ibu ibu': 'Ibu-Ibu', 'muda mudi': 'Muda-Mudi', 'remaja': 'Remaja', 'pra remaja': 'Pra Remaja', 'cabe rawit': 'Cabe Rawit', 'paud': 'PAUD', 'baby': 'Baby' };
+  var data = [], filter = 'semua', kata = '', oleh = '';
+  var $ = function (id) { return document.getElementById(id); };
+  try { oleh = localStorage.getItem('valOleh') || ''; } catch (e) {}
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function katLabel(k) { var x = String(k || '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase(); return KAT_LABEL[x] || k || 'Lainnya'; }
+  var tt; function toast(t, galat) { var el = $('toast'); el.textContent = t; el.className = 'toast on' + (galat ? ' galat' : ''); clearTimeout(tt); tt = setTimeout(function () { el.className = 'toast'; }, galat ? 4000 : 1600); }
+
+  function tampilOleh() { $('oleh').innerHTML = oleh ? 'Divalidasi oleh <b>' + esc(oleh) + '</b> · <a href="#" id="gantiNama">ganti</a>' : ''; var g = $('gantiNama'); if (g) g.onclick = function (e) { e.preventDefault(); mintaNama(); }; }
+  function mintaNama() { $('inNama').value = oleh; $('modalNama').className = 'modal on'; setTimeout(function () { $('inNama').focus(); }, 50); }
+  $('okNama').onclick = function () {
+    var n = $('inNama').value.trim(); if (!n) { $('inNama').focus(); return; }
+    oleh = n; try { localStorage.setItem('valOleh', n); } catch (e) {}
+    $('modalNama').className = 'modal'; tampilOleh();
+  };
+
+  function hitung() {
+    var s = data.filter(function (j) { return j.pilihan; }).length;
+    $('hitung').textContent = s + ' / ' + data.length + ' sudah dicek';
+    $('bar').style.width = (data.length ? Math.round(s * 100 / data.length) : 0) + '%';
+  }
+  function cocok(j) {
+    if (kata && j.nama.toLowerCase().indexOf(kata) < 0) return false;
+    if (filter === 'belum') return !j.pilihan;
+    if (filter === 'Jeda' || filter === 'Pindah') return (j.pilihan || j.status) === filter;
+    return true;
+  }
+  function kartu(j) {
+    var info = [j.gender === 'L' ? 'Laki-laki' : j.gender === 'P' ? 'Perempuan' : '', j.umur != null ? j.umur + ' th' : '', [j.tempat, j.tglLahir].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+    var p = j.pilihan, catat = '';
+    if (j.diterapkan) catat = '<div class="catatan"><b>Sudah diterapkan admin</b> · ' + esc(j.diterapkan) + '</div>';
+    else if (p) catat = '<div class="catatan">Tersimpan' + (j.oleh ? ' oleh ' + esc(j.oleh) : '') + (j.waktu ? ' · ' + esc(j.waktu) : '') + ' · menunggu dicek admin</div>';
+    return '<div class="kartu' + (p ? ' selesai' : '') + '" data-k="' + esc(j.kunci) + '">' +
+      '<div class="atas"><div><div class="nama"><span class="no">' + j.no + '.</span>' + esc(j.nama) + '</div><div class="info">' + esc(info || 'Data lahir belum diisi') + '</div></div>' +
+      '<span class="skr ' + j.status + '" title="Status di aplikasi sekarang">Kini: ' + j.status + '</span></div>' +
+      '<div class="pilih">' + ['Aktif', 'Jeda', 'Pindah'].map(function (x) { return '<button data-p="' + x + '"' + (p === x ? ' class="on"' : '') + '>' + x + '</button>'; }).join('') + '</div>' +
+      (p === 'Jeda' || p === 'Pindah' ? '<input class="ket" maxlength="200" placeholder="' + (p === 'Pindah' ? 'Pindah ke mana? (boleh dikosongkan)' : 'Alasan jeda (boleh dikosongkan)') + '" value="' + esc(j.ket) + '">' : '') +
+      catat + '</div>';
+  }
+  function gambar() {
+    var html = '', kini = '', grup = [];
+    data.forEach(function (j) { var k = katLabel(j.kategori); if (k !== kini) { kini = k; grup.push({ k: k, l: [] }); } grup[grup.length - 1].l.push(j); });
+    grup.forEach(function (g) {
+      var l = g.l.filter(cocok); if (!l.length) return;
+      var s = g.l.filter(function (j) { return j.pilihan; }).length;
+      html += '<h2>' + esc(g.k) + '<small>' + s + ' / ' + g.l.length + ' dicek</small></h2>' + l.map(kartu).join('');
+    });
+    if (!html) html = '<div class="kosong">' + (filter === 'belum' && !kata ? 'Alhamdulillah, semua jamaah sudah dicek.' : 'Tidak ada nama yang cocok.') + '</div>';
+    if (filter === 'semua' && !kata) html = '<div class="bantuan">Tekan <b>Aktif</b>, <b>Jeda</b>, atau <b>Pindah</b> di bawah tiap nama. Pilihan langsung tersimpan. Tekan sekali lagi untuk membatalkan. Status jamaah di aplikasi baru berubah setelah dicek admin desa.</div>' + html;
+    $('isi').innerHTML = html;
+    hitung();
+  }
+  function cari(kunci) { for (var i = 0; i < data.length; i++) if (data[i].kunci === kunci) return data[i]; return null; }
+  function simpan(j, pilihan, ket, tombol) {
+    var lama = { pilihan: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, diterapkan: j.diterapkan };
+    j.pilihan = pilihan; j.ket = ket; j.oleh = oleh; j.diterapkan = '';
+    var el = document.querySelector('.kartu[data-k="' + CSS.escape(j.kunci) + '"]');
+    if (el) { var baru = document.createElement('div'); baru.innerHTML = kartu(j); el.replaceWith(baru.firstChild); }
+    hitung();
+    google.script.run.withSuccessHandler(function (r) {
+      j.waktu = r.waktu; j.diterapkan = r.diterapkan;
+      var e2 = document.querySelector('.kartu[data-k="' + CSS.escape(j.kunci) + '"]');
+      if (e2) { var c = e2.querySelector('.catatan'), d = document.createElement('div'); d.innerHTML = kartu(j); var c2 = d.firstChild.querySelector('.catatan'); if (c && c2) c.replaceWith(c2); else if (c && !c2) c.remove(); else if (!c && c2) e2.appendChild(c2); }
+      toast(pilihan ? j.nama + ': ' + pilihan + ' ✓' : 'Pilihan dibatalkan');
+    }).withFailureHandler(function (e) {
+      Object.keys(lama).forEach(function (k) { j[k] = lama[k]; }); gambar();
+      toast('Gagal menyimpan: ' + (e && e.message || e), true);
+    }).simpanValidasi(KODE, j.kunci, pilihan, ket, oleh);
+  }
+
+  $('isi').addEventListener('click', function (e) {
+    var b = e.target.closest('.pilih button'); if (!b) return;
+    if (!oleh) { mintaNama(); return; }
+    var j = cari(b.closest('.kartu').getAttribute('data-k')); if (!j) return;
+    var p = b.getAttribute('data-p');
+    simpan(j, j.pilihan === p ? '' : p, j.pilihan === p ? '' : (p === 'Aktif' ? '' : j.ket));
+  });
+  $('isi').addEventListener('change', function (e) {
+    if (!e.target.classList.contains('ket')) return;
+    var j = cari(e.target.closest('.kartu').getAttribute('data-k')); if (!j || !j.pilihan) return;
+    var v = e.target.value.trim(); if (v === j.ket) return;
+    simpan(j, j.pilihan, v);
+  });
+  $('cari').addEventListener('input', function () { kata = this.value.trim().toLowerCase(); gambar(); });
+  $('chip').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    filter = b.getAttribute('data-f');
+    Array.prototype.forEach.call(this.children, function (x) { x.className = x === b ? 'on' : ''; });
+    gambar(); window.scrollTo(0, 0);
+  });
+
+  function atas() { document.documentElement.style.setProperty('--atas', document.querySelector('.alat').offsetHeight + 'px'); }
+  atas(); window.addEventListener('resize', atas);
+  google.script.run.withSuccessHandler(function (r) {
+    data = r.daftar.map(function (j, i) { j.no = i + 1; return j; });
+    $('judul').textContent = 'Kelompok ' + r.kelompok;
+    document.title = 'Validasi Jamaah ' + r.kelompok;
+    tampilOleh(); gambar();
+    if (!oleh) mintaNama();
+  }).withFailureHandler(function (e) {
+    $('isi').innerHTML = '<div class="kosong">' + esc(e && e.message || e) + '</div>';
+  }).getValidasiKelompok(KODE);
+})();
+</script>
+</body>
+</html>
