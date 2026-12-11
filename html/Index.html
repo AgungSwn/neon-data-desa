@@ -1798,7 +1798,8 @@
                   </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mb-3">
-                  <button type="button" class="btn btn-outline-primary btn-sm" onclick="editSesiHistoriPresensi()"><i class="fa-solid fa-pen-to-square me-1"></i> Edit Sesi</button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="editPresensiHistoriPresensi()"><i class="fa-solid fa-user-check me-1"></i> Edit Presensi</button>
+                  <button type="button" class="btn btn-outline-primary btn-sm" onclick="editSesiHistoriPresensi()"><i class="fa-solid fa-pen-to-square me-1"></i> Ubah Tanggal/Waktu/Tempat</button>
                   <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusSesiHistoriPresensi()"><i class="fa-solid fa-trash me-1"></i> Hapus Sesi</button>
                 </div>
                 <div id="riwayatPresensiInfo" class="alert alert-info mt-2 mb-0">Pilih Acara Wajib, lalu klik Cari Histori.</div>
@@ -6997,6 +6998,54 @@ function editSesiHistoriPresensi() {
     if (info) info.textContent = 'Gagal mengedit sesi: ' + (err && err.message || err);
     alert('Gagal mengedit sesi: ' + (err && err.message || err));
   }).editSesiHistoriPresensi(session.acara, session.tanggal, session.jam, tanggalBaru, cocok, tempatBaru, tempatLama);
+}
+
+// Edit Presensi: buka daftar hadir sesi terpilih di Presensi Online dengan Acara, Tanggal, Waktu, Tempat terisi otomatis.
+function editPresensiHistoriPresensi() {
+  var sesiEl = document.getElementById('riwayatPresensiSesi');
+  var idx = sesiEl && sesiEl.value !== '' ? Number(sesiEl.value) : -1;
+  var session = idx >= 0 ? _historiPresensiSessions[idx] : null;
+  if (!session) { alert('Pilih sesi presensi yang ingin diedit terlebih dahulu.'); return; }
+
+  var link = document.querySelector('.sidebar-link[onclick*="tabPresensi"]');
+  switchTab('tabPresensi', link);
+
+  function ubah(el) { el.dispatchEvent(new Event('change', { bubbles: true })); }
+  function pastikanOpsi(sel, v) {
+    if (!Array.prototype.some.call(sel.options, function(o) { return o.value === v; })) {
+      var o = document.createElement('option'); o.value = v; o.textContent = v;
+      var custom = Array.prototype.filter.call(sel.options, function(x) { return x.value === 'custom'; })[0];
+      sel.insertBefore(o, custom || null);
+    }
+    sel.value = v;
+  }
+
+  var acaraSel = document.getElementById('presensiAcara');
+  pastikanOpsi(acaraSel, session.acara);
+  ['presensiKelompok', 'presensiGender'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = ''; });
+  var tglEl = document.getElementById('presensiTanggal');
+  tglEl.value = session.tanggal;
+  if (typeof otomatisIsiHariPresensi === 'function') otomatisIsiHariPresensi();
+  var jamSel = document.getElementById('presensiJam');
+  if (session.jam) pastikanOpsi(jamSel, session.jam);
+
+  var tempatSel = document.getElementById('presensiTempat');
+  var tempatCustom = document.getElementById('presensiTempatCustom');
+  var tempat = String(session.tempat || '').trim();
+  if (tempat) {
+    var adaTempat = Array.prototype.some.call(tempatSel.options, function(o) { return o.value === tempat; });
+    tempatSel.value = adaTempat ? tempat : 'custom';
+    if (tempatCustom) { tempatCustom.style.display = adaTempat ? 'none' : ''; tempatCustom.value = adaTempat ? '' : tempat; }
+  }
+
+  ubah(acaraSel); ubah(tglEl); ubah(jamSel);
+  // Muat daftar jamaah setelah semua pilihan terpasang; status tersimpan dimuat otomatis.
+  setTimeout(function() {
+    if (acaraSel.value !== session.acara) pastikanOpsi(acaraSel, session.acara);
+    loadDataPresensiJamaah();
+    var kartu = document.getElementById('tabPresensi');
+    if (kartu && kartu.scrollIntoView) kartu.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
 }
 
 function hapusSesiHistoriPresensi() {
