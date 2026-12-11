@@ -921,6 +921,17 @@ var HP = (function () {
       if (my !== nomorMuat) return;
       sesi = res = res || {};
       var terpusat = res.jenis === 'Terpusat';
+      // Waktu tersimpan di luar Pagi/Sore/Malam (mis. "Maghrib" dari link operator) ditambahkan ke pilihan.
+      var jamUnik = [];
+      (res.sesi || []).concat(res.adminSesi || []).forEach(function (s) {
+        var j = String((s && s.jam) || '').trim();
+        if (!j || jamUnik.indexOf(j) !== -1) return;
+        jamUnik.push(j);
+        if (!Array.prototype.some.call($('pWaktu').options, function (o) { return o.value === j; })) {
+          var o = document.createElement('option'); o.value = j; o.textContent = j; $('pWaktu').appendChild(o);
+        }
+      });
+      if (!jam && jamUnik.length === 1) { $('pWaktu').value = jamUnik[0]; return muatPresensi(); }
       var lain = (res.sesi || []).map(function (s) { return '<b>' + esc(s.jam || '-') + '</b>' + (s.tempat ? ' · ' + esc(s.tempat) : '') + ' (' + s.jumlah + ')'; });
       if (!jam) {
         info((terpusat ? 'Acara <b>Terpusat</b>. ' : 'Acara <b>Per Kelompok</b>. ') +

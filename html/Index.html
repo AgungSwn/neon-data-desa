@@ -7390,11 +7390,25 @@ document.addEventListener('change', function(e) {
             var terpusat = res.jenis === 'Terpusat';
             var admin = res.adminSesi || [];
 
+            // Waktu yang sudah tersimpan (mis. "Maghrib" dari link operator) tapi tidak ada di daftar
+            // Pagi/Sore/Malam ditambahkan sebagai pilihan, agar presensinya bisa dimuat & diedit.
+            var jamUnik = [];
+            lain.concat(admin).forEach(function(s) {
+              var j = String((s && s.jam) || '').trim();
+              if (!j || jamUnik.indexOf(j) !== -1) return;
+              jamUnik.push(j);
+              if (!opsiJamAda(j)) {
+                var o = document.createElement('option');
+                o.value = j; o.textContent = j;
+                jamSel.appendChild(o);
+              }
+            });
+
             if (!jam) {
               kunciTempat(false);
-              if (!terpusat && lain.length === 1 && lain[0].jam && opsiJamAda(lain[0].jam)) {
+              if (jamUnik.length === 1 && opsiJamAda(jamUnik[0])) {
                 // Hanya ada satu waktu pada tanggal ini: otomatis dipakai agar tidak terbentuk sesi kedua.
-                jamSel.value = lain[0].jam;
+                jamSel.value = jamUnik[0];
                 jamSel.dispatchEvent(new Event('change', { bubbles: true }));
                 return;
               }
