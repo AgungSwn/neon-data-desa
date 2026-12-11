@@ -1392,6 +1392,11 @@ var HP = (function () {
     lukisDokumen(blok, ctx);
     return c;
   }
+  // "2026-12-10" -> "10 Des 2026" (dipakai untuk nama file PDF)
+  function tglPdf(v) {
+    var m = String(v == null ? '' : v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? Number(m[3]) + ' ' + ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(m[2]) - 1] + ' ' + m[1] : String(v == null ? '' : v);
+  }
   function pdfKartu(nama, blok) {
     bukaLembar('<div style="text-align:center;font-weight:800;color:var(--t2);margin:4px 0 10px">' + esc(nama) + '</div>' +
       '<div id="pdfLihat"></div><div id="pdfAksi"></div><div id="pdfHasil" class="info" style="text-align:center;margin-top:10px"><span class="muat"></span> Menggambar dokumen...</div>' +
@@ -1415,7 +1420,7 @@ var HP = (function () {
         (bisaBagi ? '<button class="btn btn-wa" type="button" id="pdfBagi"><i class="fa-solid fa-share-nodes"></i> Bagikan PDF</button>' : '') +
         '<a class="btn btn-g" style="text-align:center' + (bisaBagi ? '' : ';grid-column:1/-1') + '" href="' + url + '" download="' + esc(nama.replace(/[^\w\- ]+/g, '')) + '.jpg"><i class="fa-solid fa-image"></i> Unduh gambar</a></div>';
       if (bisaBagi) $('pdfBagi').onclick = function () {
-        var f = new File([dataKeBlob(berkas.pdf)], nama.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf', { type: 'application/pdf' });
+        var f = new File([dataKeBlob(berkas.pdf)], nama.replace(/[^\w\- ]+/g, '').replace(/\s+/g, ' ').trim() + '.pdf', { type: 'application/pdf' });
         navigator.share({ files: [f], title: nama }).catch(function () {});
       };
       kirimDrive();
@@ -2581,7 +2586,7 @@ var HP = (function () {
   }
   function pdfPresensi() {
     var D = dataHasilPresensi(); if (!D) return;
-    pdfKartu('Histori Presensi ' + D.acara + ' ' + $('pTanggal').value + (D.jam ? ' ' + D.jam : ''), dokPresensi(D));
+    pdfKartu(D.acara + ' ' + tglPdf($('pTanggal').value) + (D.jam ? ' ' + D.jam : ''), dokPresensi(D));
   }
   function waPresensi() {
     var D = dataHasilPresensi(); if (!D) return;
@@ -3366,10 +3371,14 @@ var HPH = (function () {
           '<span class="hh-kel">' + esc(r.kelompok) + '</span><span class="hh-st ' + (KODE[r.status] || 'Belum') + '">' + esc(r.status) + '</span></div>'; }).join('')
         : '<div class="ket">Tidak ada data pada filter ini.</div>') + '</div>';
   }
+  function tglPdf(v) {
+    var m = String(v == null ? '' : v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? Number(m[3]) + ' ' + ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(m[2]) - 1] + ' ' + m[1] : String(v == null ? '' : v);
+  }
   function cetak() {
     var html = htmlLaporan(); if (!html) return;
     var w = window.open('', '_blank'); if (!w) { alert('Pop-up diblokir. Izinkan pop-up, lalu coba lagi.'); return; }
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rekap Kehadiran & Infaq - ' + esc(data.acara) + '</title>' +
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(('Rekap Kehadiran ' + data.acara + ' ' + tglPdf(data.tanggal)).replace(/[\\\/:*?"<>|#%]+/g, ' ')) + '</title>' +
       '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"><style>@page{size:A4 portrait;margin:11mm}body{margin:0}' +
       '*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}' + CSS_RH + '</style></head><body>' + html + '</body></html>');
     w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 700);
@@ -3496,7 +3505,7 @@ var HPH = (function () {
     var jpg = c.toDataURL('image/jpeg', 0.9);
     if (!/^data:image\/jpeg;base64,./.test(jpg)) { alert('HP menolak membuat gambar sebesar ini. Coba saring per kelompok.'); return; }
     var pdf = jpegKePdf(jpg, c.width, c.height);
-    var nama = ('Daftar Kehadiran - ' + data.acara + ' - ' + data.tanggal + ($('hhKel').value ? ' - ' + $('hhKel').value : '') + (filterSt ? ' - ' + filterSt : '')).replace(/[\\\/:*?"<>|]/g, '');
+    var nama = (data.acara + ' ' + tglPdf(data.tanggal) + ($('hhKel').value ? ' ' + $('hhKel').value : '') + (filterSt ? ' ' + filterSt : '')).replace(/[\\\/:*?"<>|]/g, '');
     pdfTerakhir = { url: pdf.url, nama: nama + '.pdf', blob: new Blob([pdf.bytes], { type: 'application/pdf' }) };
     var bisaBagi = false; try { bisaBagi = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([pdfTerakhir.blob], pdfTerakhir.nama, { type: 'application/pdf' })] })); } catch (e) {}
     var isi = '<div style="text-align:center;font-weight:800;color:var(--t2);margin-bottom:8px">PDF versi HP siap</div>' +

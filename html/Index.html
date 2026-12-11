@@ -6839,6 +6839,7 @@ function buatPesanFollowUpJamaah(data) {
       window.cetakPresensiOnlinePDF = function() {
         var result;
         try { result = buatEksporPresensi(); } catch (e) { alert(e.message || 'Gagal menyiapkan daftar presensi.'); return; }
+        if (window.setNamaFileCetak) setNamaFileCetak(['Daftar Hadir', (document.getElementById('presensiAcara') || {}).value, tglPdf((document.getElementById('presensiTanggal') || {}).value)]);
         var win = window.open('', '_blank', 'width=1100,height=800');
         if (!win) { alert('Pop-up diblokir. Izinkan pop-up untuk aplikasi ini, lalu coba lagi.'); return; }
         win.document.open();
@@ -7260,6 +7261,7 @@ function htmlCetakHistoriPresensi() {
 function cetakHistoriPresensiPDF() {
   var html = htmlCetakHistoriPresensi();
   if (!html) { alert('Tampilkan sesi presensi terlebih dahulu sebelum mencetak.'); return; }
+  if (window.setNamaFileCetak) { var _hs = _historiPresensiSesiAktif || {}; setNamaFileCetak([_hs.acara, tglPdf(_hs.tanggal), _hs.jam]); }
   var w = window.open('', '_blank');
   if (!w) { alert('Popup diblokir browser. Izinkan popup untuk mencetak PDF.'); return; }
   w.document.open();
@@ -8639,6 +8641,7 @@ document.addEventListener('change', function(e) {
           baris('Acara Wajib', data.acara) + baris('Tanggal', tglPanjang(data.tanggal)) + baris('Sesi', infoSesi) +
           (selKel.value ? baris('Kelompok', selKel.value) : '') + (selStatus.value ? baris('Status', selStatus.value) : '') +
           baris('Total Infaq', rp((data.infaq1 || 0) + (data.infaq2 || 0))) + '</div>';
+        if (window.setNamaFileCetak) setNamaFileCetak([data.acara, tglPdf(data.tanggal)]);
         var w = window.open('', '', 'height=600,width=800');
         if (!w) { alert('Popup diblokir browser. Izinkan pop-up untuk mencetak.'); return; }
         var jumlahInfaq = (data.infaq1 || 0) + (data.infaq2 || 0);
@@ -12074,6 +12077,7 @@ document.addEventListener('change', function(e) {
       }
       window.cetakLaporanHarian = function () {
         var html = htmlLaporanHarian(); if (!html) { alert('Tampilkan rekap terlebih dahulu.'); return; }
+        if (window.setNamaFileCetak) setNamaFileCetak(['Rekap Kehadiran', data.acara, tglPdf(data.tanggal)]);
         var w = window.open('', '_blank'); if (!w) { alert('Pop-up diblokir. Izinkan pop-up untuk aplikasi ini, lalu coba lagi.'); return; }
         w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Rekap Kehadiran & Infaq - ' + esc(data.acara) + '</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">' +
           '<style>@page{size:A4 portrait;margin:11mm}body{margin:0}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}' + CSS_RH + '</style></head><body>' + html + '</body></html>');
@@ -12142,6 +12146,7 @@ document.addEventListener('change', function(e) {
           baris('Acara Wajib', data.acara) + baris('Tanggal', tglPanjang(data.tanggal)) + baris('Sesi', infoSesi) +
           (selKel.value ? baris('Kelompok', selKel.value) : '') + (selStatus.value ? baris('Status', selStatus.value) : '') +
           baris('Total Infaq', rp((data.infaq1 || 0) + (data.infaq2 || 0))) + '</div>';
+        if (window.setNamaFileCetak) setNamaFileCetak([data.acara, tglPdf(data.tanggal)]);
         var w = window.open('', '', 'height=600,width=800');
         if (!w) { alert('Popup diblokir browser. Izinkan pop-up untuk mencetak.'); return; }
         var jumlahInfaq = (data.infaq1 || 0) + (data.infaq2 || 0);
@@ -12265,13 +12270,28 @@ document.addEventListener('change', function(e) {
           sebelumnya.call(this, 'harian');      // rantai lama menyembunyikan seksi lain
           sec.style.display = '';
           btnH.className = 'btn btn-success';
-          if (!sudahMuatDaftar) muatDaftar();
+          segarkanHarian();
           return;
         }
         sec.style.display = 'none';
         btnH.className = 'btn btn-outline-success';
         return sebelumnya.apply(this, arguments);
       };
+
+      // Data Rekap Harian selalu diambil ulang saat dibuka, agar hasil edit presensi langsung terlihat tanpa refresh halaman.
+      function segarkanHarian() {
+        var adaTampil = !!(data && selPilih.value);
+        muatDaftar();
+        if (adaTampil) tampilkan();
+      }
+      var switchTabAsli = window.switchTab;
+      if (typeof switchTabAsli === 'function') {
+        window.switchTab = function(tabId) {
+          var r = switchTabAsli.apply(this, arguments);
+          if (tabId === 'tabLaporan' && sec.style.display !== 'none') segarkanHarian();
+          return r;
+        };
+      }
     })();
   </script>
 
@@ -12412,6 +12432,46 @@ document.addEventListener('change', function(e) {
           }
         }, 60);
       });
+    })();
+  </script>
+  <!-- ===== TAMBAHAN: Nama file PDF = judul halaman cetak =====
+       Browser memakai judul (<title>) jendela cetak sebagai nama file "Simpan sebagai PDF".
+       Semua jendela cetak diberi judul: nama yang disiapkan fungsi cetak (mis. "Musyawarah Pleno Desa 10 Des 2026"),
+       atau judul besar di kop halaman cetak. -->
+  <script>
+    (function () {
+      var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      function bersih(t) {
+        return String(t == null ? '' : t).replace(/[\\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
+      }
+      // "2026-12-10" -> "10 Des 2026"
+      window.tglPdf = function (v) {
+        var m = String(v == null ? '' : v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? Number(m[3]) + ' ' + BULAN[Number(m[2]) - 1] + ' ' + m[1] : String(v == null ? '' : v);
+      };
+      var namaBerikut = '';
+      window.setNamaFileCetak = function (bagian) {
+        namaBerikut = bersih([].concat(bagian).filter(function (x) { return x && String(x).trim(); }).join(' '));
+      };
+      function judulKop(d) {
+        var el = d.querySelector('.tc-kop .k2, .kop .k2, .k2, h1, h2, h3');
+        return el ? bersih(el.textContent) : '';
+      }
+      var bukaAsli = window.open;
+      window.open = function () {
+        var w = bukaAsli.apply(window, arguments);
+        var nama = namaBerikut; namaBerikut = '';
+        if (!w) return w;
+        try {
+          var d = w.document, tutupAsli = d.close;
+          d.close = function () {
+            var r = tutupAsli.apply(d, arguments);
+            try { var n = nama || judulKop(d) || bersih(d.title); if (n) d.title = n; } catch (e) {}
+            return r;
+          };
+        } catch (e) {}
+        return w;
+      };
     })();
   </script>
 </body>
