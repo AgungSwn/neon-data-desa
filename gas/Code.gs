@@ -5275,6 +5275,8 @@ function _gantiNamaDiPresensi_(id, namaLama, namaBaru) {
   function bungkusEdit(namaFungsi) {
     var asli = this[namaFungsi]; if (typeof asli !== 'function') return;
     this[namaFungsi] = function (data) {
+      // Nama jamaah dirapikan (spasi ganda/di ujung dibuang) agar presensi tidak gagal dicocokkan.
+      if (data && typeof data.nama === 'string') data.nama = data.nama.replace(/\s+/g, ' ').trim();
       var lama = null;
       try {
         var r = data && parseInt(data.rowIndex, 10);
@@ -6071,6 +6073,8 @@ function setKeaktifanJamaah(rowIndex, nilai, keterangan, namaCek) {
   var asliPres = g.getJamaahForPresensi;
   if (typeof asliPres === 'function') g.getJamaahForPresensi = function () {
     var L = asliPres.apply(this, arguments) || [], P = _petaKeaktifan_();
+    // Nama dirapikan (spasi ganda/di ujung) supaya cocok dengan kunci status presensi di server.
+    L.forEach(function (x) { if (x && typeof x.nama === 'string') x.nama = sesiTeks_(x.nama); });
     return L.filter(function (x) { return !_tidakAktif_(P[_lowNama_(x.nama)]); });
   };
 })();
