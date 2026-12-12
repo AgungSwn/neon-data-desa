@@ -490,7 +490,7 @@ function getJadwalListSiklus(bulanNomor, tahun) {
   var awalBerikut = _awalMingguPertama_(th, bi + 1);
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('JadwalAcara');
   var lama = sh && sh.getLastRow() > 1 ? getJadwalList() : [];
-  var hasilIds = {};
+  var hasilIds = {}, _idDipakai_ = {};
   acuan.forEach(function(a) {
     if (!_acuanBerlakuBulan_(a, bi)) return;
     var t = _tanggalDariAcuan_(th, bi, a.mingguKe, a.hari);
@@ -498,9 +498,20 @@ function getJadwalListSiklus(bulanNomor, tahun) {
     var tanggal = Utilities.formatDate(t, Session.getScriptTimeZone() || 'Asia/Jakarta', 'yyyy-MM-dd');
     var id = 'AUTO-' + String(a.id || a.rowIndex) + '-' + th + ('0' + (bi + 1)).slice(-2);
     hasilIds[id] = true;
-    var existente = lama.find(function(x) {
-      return String(x.idAcara || '') === id || (String(x.tanggal || '') === tanggal && String(x.namaAcara || '').trim().toLowerCase() === String(a.namaAcara || '').trim().toLowerCase());
-    });
+    // Cari baris lama: utamakan ID yang persis sama. Cadangan nama+tanggal hanya untuk baris
+    // yang bukan milik acuan lain, agar acara 2 sesi di hari yang sama (mis. Daerahan Daerah
+    // 08.30 & Maghrib) tidak saling menimpa satu baris dan berakhir ber-ID sama.
+    var existente = lama.find(function(x) { return String(x.idAcara || '') === id; });
+    if (!existente) {
+      var namaKey = String(a.namaAcara || '').trim().toLowerCase();
+      var calon = lama.filter(function(x) {
+        var xid = String(x.idAcara || '');
+        return String(x.tanggal || '') === tanggal && String(x.namaAcara || '').trim().toLowerCase() === namaKey &&
+          !_idDipakai_[xid] && !(/^AUTO-ACU-/.test(xid) && xid !== id);
+      });
+      existente = calon.filter(function(x) { return sesiJamKey_(x.waktu) === sesiJamKey_(a.jam); })[0] || calon[0];
+    }
+    if (existente && existente.idAcara) _idDipakai_[String(existente.idAcara)] = true;
     if (existente && String(existente.modeData || '').toUpperCase() !== 'AUTO') {
       if (existente.idAcara) hasilIds[existente.idAcara] = true;
       return; // Revisi manual (atau data lama) tidak pernah ditimpa.
