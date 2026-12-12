@@ -2058,9 +2058,9 @@
           '<td><b>' + spEsc(b.acara) + '</b>' + (b.tempat ? '<div class="small text-muted">' + spEsc(b.tempat) + '</div>' : '') + '</td>' +
           '<td>' + spSelect(i, 'mc', [['Penerobos Desa', p.penerobos]], b.mc) + (a.mc ? '' : catat('isi manual')) + '</td>' +
           '<td>' + spSelect(i, 'pemateri', [['Mubalegh Desa', p.mubalegh], ['Mubalegh Tugasan', p.tugasan || []]], b.pemateri) + (a.pemateri ? '' : catat('isi manual bila perlu')) + '</td>' +
-          '<td>' + spSelect(i, 'pengisian1', a.pengisian === 'agniyak' ? [['Agniyak Desa', p.agniyak || []]] : [['Pengurus Desa', p.pengurus]], b.pengisian1) +
+          '<td>' + spSelect(i, 'pengisian1', ({ agniyak: [['Agniyak Desa', p.agniyak || []]], wakil: [['Wakil Imam Desa', p.wakil || []]], tim7: [['Tim 7 Desa', p.tim7 || []]], donatur: [['Pengisian Donatur', p.donatur || []]], mumi: [['Ketua Muda Mudi', p.mumi || []]] })[a.pengisian] || [['Pengurus Desa', p.pengurus]], b.pengisian1) +
             (a.pengisian === 'manual' ? catat('variatif, isi manual') : (!a.pengisian ? catat('isi manual bila perlu') : '')) + '</td>' +
-          '<td>' + spSelect(i, 'akhir', [['Keimaman Desa', p.keimaman]], b.akhir) + (a.akhir === 'tetap' ? catat('tetap') : a.akhir ? '' : catat('isi manual bila perlu')) + '</td></tr>';
+          '<td>' + spSelect(i, 'akhir', a.akhir === 'mumi' ? [['Keimaman Desa + P. Firdo', p.akhirMumi || p.keimaman]] : a.akhir === 'ibu' ? [['Keimaman Desa', p.keimaman], ['Imam Kelompok (1x setahun)', p.imamKelompok || []]] : [['Keimaman Desa', p.keimaman]], b.akhir) + (a.akhir === 'tetap' ? catat('tetap') : a.akhir === 'ibu' ? catat('Imam kelompok tuan rumah 1x setahun') : a.akhir ? '' : catat('isi manual bila perlu')) + '</td></tr>';
       });
       document.getElementById('spIsi').innerHTML = h + '</tbody></table></div>';
     }

@@ -2159,7 +2159,20 @@ function getPetugasAcaraList() {
 // Peran: MC, Pemateri (disimpan sebagai job "Mubalegh"), N. Pengisian 1/2, Nasehat Akhir.
 // ==========================================
 var KEIMAMAN_DESA_ = ['P. Setiyono', 'P. Agung Setiawan', 'P. Ali Agung'];
-var PENGISIAN_SAMBUNG_DESA_ = ['P. Agung Setiawan'];
+// Aturan petugas disetujui Pak Agung 12 Des 2026:
+// - Nasehat Pengisian Sambung Desa hanya Wakil Imam Desa, bergiliran.
+// - Nasehat Pengisian Pengurus Total Desa: Tim 7 Desa tanpa P. Azhar (sudah jadi pemateri).
+// - Nasehat Pengisian Donatur Desa: P. Pujiyanto, P. Suwono, P. Topan Hariyudi.
+// - Muda Mudi Desa: Nasehat Pengisian Ketua Muda Mudi Desa; Nasehat Akhir Keimaman Desa + P. Firdo Maulana.
+// - Ibu Ibu Sedesa: Nasehat Akhir Keimaman Desa bergantian; tiap Imam Kelompok 1x setahun saat kelompoknya
+//   ketempatan (tempat dibaca dari Jadwal Acara); Imam Dinoyo (tidak ketempatan) 1x saat acara di Candi Badut.
+var PENGISIAN_SAMBUNG_DESA_ = ['P. Agung Setiawan', 'P. Ali Agung'];
+var PENGISIAN_PENGURUS_TOTAL_ = ['P. Alim Muslimin', 'P. Yusuf Wahyudi', 'P. Pujiyanto', 'P. Topan Hariyudi', 'P. Suwono'];
+var PENGISIAN_DONATUR_ = ['P. Pujiyanto', 'P. Suwono', 'P. Topan Hariyudi'];
+var PENGISIAN_MUDA_MUDI_ = ['Podang Bin Nurhadi'];
+var AKHIR_MUDA_MUDI_TAMBAHAN_ = ['P. Firdo Maulana'];
+var IMAM_KELOMPOK_ = { 'Candi Badut': 'P. Abdul Salam', 'Gasek': 'P. Soetamto', 'Dinoyo': 'P. Khairul Anam', 'Landungsari': 'P. Pujiyanto' };
+var IMAM_KELOMPOK_TANPA_TEMPAT_ = { 'Dinoyo': 'Candi Badut' };   // kelompok yang tidak ketempatan -> mendapat jatah di kelompok ini
 var NASEHAT_AKHIR_SAMBUNG_DESA_ = 'P. Setiyono';
 
 // Memastikan setiap grup Sambung Desa yang sudah tercatat memiliki Nasehat Akhir tetap.
@@ -2200,14 +2213,19 @@ function _pastikanNasehatSambungDesa_() {
 }
 // Acara musyawarah (apa pun) tidak memakai petugas.
 function _acaraTanpaPetugas_(nama) { return /musyawarah/i.test(String(nama || '')); }
-// mc/pemateri: true = digilir. pengisian: 'tetap' | 'pengurus' | 'agniyak' | 'manual' | ''. akhir: true = digilir Keimaman, 'tetap' = P. Setiyono.
+// mc: true = digilir Penerobos Desa. pemateri: true = Mubalegh Desa, 'tugasan' = Mubalegh Tugasan (laki-laki).
+// pengisian: 'wakil' (Wakil Imam Desa) | 'tim7' | 'donatur' | 'mumi' | 'pengurus' | 'agniyak' | 'manual' | ''.
+// akhir: true = digilir Keimaman Desa, 'tetap' = P. Setiyono, 'mumi' = Keimaman + P. Firdo, 'ibu' = Keimaman + Imam Kelompok 1x/thn.
+// Giliran dihitung per jenis acara: tiap acara punya urutan petugasnya sendiri.
 var SUSUNAN_PETUGAS_ACARA_ = [
   { acara: 'Daerahan Daerah Pagi',  acuan: 'Daerahan Daerah', sesi: 'pagi',  mc: true, pemateri: false, pengisian: '',         akhir: false, daerah: true },
   { acara: 'Daerahan Daerah Malam', acuan: 'Daerahan Daerah', sesi: 'malam', mc: true, pemateri: false, pengisian: '',         akhir: false, daerah: true },
-  { acara: 'Pengurus Total Desa',   acuan: 'Pengurus Total Desa',            mc: true, pemateri: true,  pengisian: 'pengurus', akhir: true },
-  { acara: 'Sambung Desa',          acuan: 'Sambung Desa',                   mc: true, pemateri: true,  pengisian: 'tetap',    akhir: 'tetap' },
-  { acara: 'Donatur Desa',          acuan: 'Donatur Desa',                   mc: true, pemateri: true,  pengisian: 'agniyak',  akhir: true },
-  { acara: 'Ibu Ibu Sedesa',        acuan: 'Ibu Ibu Sedesa',                 mc: false, pemateri: false, pengisian: '',        akhir: true }
+  { acara: 'Mubalegh Sedesa',       acuan: 'Mubalegh Sedesa',                mc: true, pemateri: true,  pengisian: '',         akhir: true },
+  { acara: 'Pengurus Total Desa',   acuan: 'Pengurus Total Desa',            mc: true, pemateri: true,  pengisian: 'tim7',     akhir: true },
+  { acara: 'Sambung Desa',          acuan: 'Sambung Desa',                   mc: true, pemateri: true,  pengisian: 'wakil',    akhir: 'tetap' },
+  { acara: 'Muda Mudi Desa',        acuan: 'Muda Mudi Desa',                 mc: true, pemateri: 'tugasan', pengisian: 'mumi', akhir: 'mumi' },
+  { acara: 'Donatur Desa',          acuan: 'Donatur Desa',                   mc: true, pemateri: true,  pengisian: 'donatur',  akhir: true },
+  { acara: 'Ibu Ibu Sedesa',        acuan: 'Ibu Ibu Sedesa',                 mc: false, pemateri: false, pengisian: '',        akhir: 'ibu' }
 ];
 var PETUGAS_PENGURUS_DAERAH_ = 'Pengurus Daerah';
 var BULAN_ID_ = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -2224,15 +2242,18 @@ function _cocokkanNamaJamaah_(namaTetap, semuaNama) {
 
 function _poolPetugasDesa_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Jamaah');
-  var pool = { penerobos: [], mubalegh: [], tugasan: [], pengurusAll: [], agniyak: [], keimamanKlas: [], semua: [] };
+  var pool = { penerobos: [], mubalegh: [], tugasan: [], tugasanPutra: [], pengurusAll: [], agniyak: [], keimamanKlas: [], semua: [], jamaah: [] };
   if (sh && sh.getLastRow() > 1) {
     var vals = sh.getDataRange().getDisplayValues();
     var h = vals[0].map(function (v) { return String(v || '').trim().toLowerCase().replace(/[^a-z0-9]/g, ''); });
     var ixNama = h.indexOf('namalengkap'); if (ixNama < 0) ixNama = h.indexOf('nama'); if (ixNama < 0) ixNama = 0;
     var ixKlas = h.indexOf('klasifikasi'); if (ixKlas < 0) ixKlas = h.indexOf('dapukan'); if (ixKlas < 0) ixKlas = 9;
+    var ixGender = h.indexOf('gender'); if (ixGender < 0) ixGender = h.indexOf('jeniskelamin');
     vals.slice(1).forEach(function (r) {
       var nama = String(r[ixNama] || '').trim(), k = String(r[ixKlas] || '').toLowerCase();
       if (!nama) return;
+      pool.jamaah.push(nama);
+      if (k.indexOf('mubalegh tugasan') >= 0 && !(ixGender >= 0 && /perempuan|wanita/i.test(String(r[ixGender] || '')))) pool.tugasanPutra.push(nama);
       if (k.indexOf('penerobos desa') >= 0) pool.penerobos.push(nama);
       if (k.indexOf('mubalegh desa') >= 0) pool.mubalegh.push(nama);
       if (k.indexOf('mubalegh tugasan') >= 0) pool.tugasan.push(nama);
@@ -2244,10 +2265,18 @@ function _poolPetugasDesa_() {
   }
   var uniq = function (a) { var s = {}; return sortAlphabetically(a.filter(function (x) { var k = x.toLowerCase(); if (s[k]) return false; s[k] = 1; return true; })); };
   Object.keys(pool).forEach(function (k) { pool[k] = uniq(pool[k]); });
-  var namaJamaah = pool.semua.concat(pool.keimamanKlas);
-  pool.keimaman = KEIMAMAN_DESA_.map(function (n) { return _cocokkanNamaJamaah_(n, namaJamaah); });
-  pool.pengisianSambung = PENGISIAN_SAMBUNG_DESA_.map(function (n) { return _cocokkanNamaJamaah_(n, namaJamaah); });
+  var namaJamaah = pool.semua.concat(pool.keimamanKlas, pool.jamaah);
+  var cocok = function (daftar) { return daftar.map(function (n) { return _cocokkanNamaJamaah_(n, namaJamaah); }); };
+  pool.keimaman = cocok(KEIMAMAN_DESA_);
+  pool.pengisianSambung = cocok(PENGISIAN_SAMBUNG_DESA_);
+  pool.pengisianTim7 = cocok(PENGISIAN_PENGURUS_TOTAL_);
+  pool.pengisianDonatur = cocok(PENGISIAN_DONATUR_);
+  pool.pengisianMumi = cocok(PENGISIAN_MUDA_MUDI_);
+  pool.akhirMumi = pool.keimaman.concat(cocok(AKHIR_MUDA_MUDI_TAMBAHAN_));
+  pool.imamKelompok = {};
+  Object.keys(IMAM_KELOMPOK_).forEach(function (k) { pool.imamKelompok[k] = _cocokkanNamaJamaah_(IMAM_KELOMPOK_[k], namaJamaah); });
   pool.akhirSambung = _cocokkanNamaJamaah_(NASEHAT_AKHIR_SAMBUNG_DESA_, namaJamaah);
+  delete pool.jamaah;
   var kecuali = {};
   pool.penerobos.concat(pool.keimaman, pool.keimamanKlas).forEach(function (n) { kecuali[_normNama_(n)] = 1; });
   pool.pengurus = pool.pengurusAll.filter(function (n) { return !kecuali[_normNama_(n)]; });
@@ -2312,12 +2341,12 @@ function _pilihGiliran_(pool, job, riwayat, terpakaiBulan, hindari, salt, acara)
     var ka = job + '|' + _normNama_(a), kb = job + '|' + _normNama_(b);
     var ta = terpakaiBulan[ka] || 0, tb = terpakaiBulan[kb] || 0;
     if (ta !== tb) return ta - tb;
-    // Hindari orang yang terakhir kali memegang tugas yang sama di acara yang sama.
+    // Giliran per jenis acara: yang paling lama tidak memegang tugas ini DI ACARA INI didahulukan.
     var xa = (riwayat[jobAcara + '|' + _normNama_(a)] || {}).terakhir || 0, xb = (riwayat[jobAcara + '|' + _normNama_(b)] || {}).terakhir || 0;
+    if (xa !== xb) return xa - xb;
     var la = (riwayat[ka] || {}).terakhir || 0, lb = (riwayat[kb] || {}).terakhir || 0;
     var ma = Math.floor(la / 1000), mb = Math.floor(lb / 1000);
-    if (ma !== mb) return ma - mb;               // yang lebih lama tidak bertugas didahulukan (per bulan)
-    if (xa !== xb) return xa - xb;
+    if (ma !== mb) return ma - mb;               // lalu yang lebih lama tidak bertugas (per bulan)
     var ra = riwayat[ka] || { terakhir: 0, jumlah: 0 }, rb = riwayat[kb] || { terakhir: 0, jumlah: 0 };
     if (ra.terakhir !== rb.terakhir) return ra.terakhir - rb.terakhir;
     if (ra.jumlah !== rb.jumlah) return ra.jumlah - rb.jumlah;
@@ -2337,8 +2366,12 @@ function _jadwalSusunanBulan_(bulan, tahun, acuan) {
     if (cfg.sesi) {
       cocok = cocok.filter(function (a) { var malam = /maghrib|magrib|isya|19|20/i.test(a.jam); return cfg.sesi === 'malam' ? malam : !malam; });
     }
-    var a = cocok[0] || null, t = a ? _tanggalDariAcuan_(tahun, bi, a.mingguKe, a.hari) : null;
-    return { cfg: cfg, urut: urut, acuan: a, tanggal: t };
+    var a = cocok[0] || null, t = a ? _tanggalDariAcuan_(tahun, bi, a.mingguKe, a.hari) : null, tempat = '';
+    if (cfg.akhir === 'ibu') {
+      var jd = _jadwalTersimpanSiklus_(cfg.acuan, bulan, tahun);
+      if (jd) { t = jd.tanggal; tempat = jd.tempat; }
+    }
+    return { cfg: cfg, urut: urut, acuan: a, tanggal: t, tempat: tempat };
   }).sort(function (x, y) {
     var tx = x.tanggal ? x.tanggal.getTime() : 9e15, ty = y.tanggal ? y.tanggal.getTime() : 9e15;
     return tx - ty || x.urut - y.urut;
@@ -2354,6 +2387,50 @@ function _bacaPetugasTersimpan_(bulan, tahun) {
     m[a][String(r[4]).trim()] = String(r[5]).trim();
   });
   return m;
+}
+
+// Jadwal Acara tersimpan untuk satu acara dalam satu bulan siklus -> {tanggal: Date, tempat}.
+// Dipakai Ibu Ibu Sedesa: tanggal & tempatnya mengikuti jadwal khusus Proker yang dimasukkan ke Jadwal Acara.
+var _cacheJadwalSiklus_ = null;
+function _jadwalTersimpanSiklus_(namaAcara, bulan, tahun) {
+  if (!_cacheJadwalSiklus_) {
+    _cacheJadwalSiklus_ = {};
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('JadwalAcara');
+    if (sh && sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, 6).getDisplayValues().forEach(function (r) {
+        var tgl = String(r[3] || '').trim(), m = tgl.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return;
+        var sik = getMingguKeDariTanggal(tgl); if (!sik) return;
+        var key = String(r[2] || '').trim().toLowerCase() + '|' + sik.bulan + '|' + sik.tahun;
+        var lama = _cacheJadwalSiklus_[key];
+        var baru = { tanggal: new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), tempat: String(r[5] || '').trim(), auto: /^AUTO-/.test(String(r[0] || '')) };
+        // Jadwal yang diisi manual (bukan AUTO) lebih diutamakan.
+        if (!lama || (lama.auto && !baru.auto)) _cacheJadwalSiklus_[key] = baru;
+      });
+    }
+  }
+  return _cacheJadwalSiklus_[String(namaAcara).trim().toLowerCase() + '|' + bulan + '|' + tahun] || null;
+}
+function _kelompokDariTempat_(tempat) {
+  var t = String(tempat || '').toLowerCase(), hasil = '';
+  Object.keys(IMAM_KELOMPOK_).forEach(function (k) { if (!hasil && t.indexOf(k.toLowerCase()) >= 0) hasil = k; });
+  return hasil;
+}
+// Nasehat Akhir Ibu Ibu Sedesa: Imam Kelompok tuan rumah bila belum dapat jatah tahun ini;
+// Imam kelompok yang tidak ketempatan mendapat jatah di kelompok penggantinya; selain itu Keimaman Desa bergantian.
+function _akhirIbuIbu_(j, tahun, pool, riwayat, terpakai, hindari, salt, acara) {
+  var klp = _kelompokDariTempat_(j.tempat || (j.acuan && j.acuan.tempat));
+  var sudahTahunIni = function (nama) {
+    var r = riwayat['nasehat akhir@' + String(acara).toLowerCase() + '|' + _normNama_(nama)];
+    return r && Math.floor(r.terakhir / 100000) === Number(tahun);
+  };
+  var calon = [];
+  if (klp && pool.imamKelompok[klp]) calon.push(pool.imamKelompok[klp]);
+  Object.keys(IMAM_KELOMPOK_TANPA_TEMPAT_).forEach(function (k) { if (IMAM_KELOMPOK_TANPA_TEMPAT_[k] === klp && pool.imamKelompok[k]) calon.push(pool.imamKelompok[k]); });
+  for (var i = 0; i < calon.length; i++) {
+    if (!sudahTahunIni(calon[i]) && !hindari[_normNama_(calon[i])]) { hindari[_normNama_(calon[i])] = 1; return calon[i]; }
+  }
+  return _pilihGiliran_(pool.keimaman, 'nasehat akhir', riwayat, terpakai, hindari, salt, acara);
 }
 
 // Menyusun satu bulan. riwayat dipakai & diperbarui (agar giliran bulan berikutnya bersambung).
@@ -2374,21 +2451,23 @@ function _susunBulan_(bulan, tahun, pool, riwayat, tersimpan, pakaiDraf, acuan) 
       if (c.pengisian === 'tetap') { b.pengisian1 = pool.pengisianSambung[0] || ''; hindari[_normNama_(b.pengisian1)] = 1; }
       if (c.akhir === 'tetap') { b.akhir = pool.akhirSambung; hindari[_normNama_(b.akhir)] = 1; }
       if (c.mc) b.mc = _pilihGiliran_(pool.penerobos, 'mc', riwayat, terpakai, hindari, salt, c.acara);
-      if (c.pemateri) {
-        // Prioritas Mubalegh Desa; bila semua sudah bertugas bulan ini, ambil dari Mubalegh Tugasan.
-        // Acara yang mendapat Mubalegh Desa digeser tiap bulan agar tidak selalu acara yang sama.
-        var nP = jadwal.filter(function (x) { return x.cfg.pemateri; }).length, posP = (urutPemateri++ - salt % nP + nP) % nP;
-        var desaBelum = posP < pool.mubalegh.length ? pool.mubalegh.filter(function (n) { return !hindari[_normNama_(n)] && !terpakai['mubalegh|' + _normNama_(n)]; }) : [];
-        b.pemateri = desaBelum.length || !pool.tugasan.length
-          ? _pilihGiliran_(desaBelum.length ? desaBelum : pool.mubalegh, 'mubalegh', riwayat, terpakai, hindari, salt, c.acara)
-          : _pilihGiliran_(pool.tugasan, 'mubalegh', riwayat, terpakai, hindari, salt, c.acara);
+      if (c.pemateri === 'tugasan') {
+        b.pemateri = _pilihGiliran_(pool.tugasanPutra.length ? pool.tugasanPutra : pool.tugasan, 'mubalegh', riwayat, {}, hindari, salt, c.acara);
+      } else if (c.pemateri) {
+        // Pemateri acara desa: Mubalegh Desa (boleh lebih dari satu acara per bulan).
+        // Bila belum ada Mubalegh Desa sama sekali, pakai Mubalegh Tugasan.
+        b.pemateri = _pilihGiliran_(pool.mubalegh.length ? pool.mubalegh : pool.tugasan, 'mubalegh', riwayat, {}, hindari, salt, c.acara);
       }
-      if (c.pengisian === 'pengurus' || c.pengisian === 'agniyak') {
-        var poolIsi = c.pengisian === 'agniyak' ? pool.agniyak : pool.pengurus;
-        b.pengisian1 = _pilihGiliran_(poolIsi, 'pengisian', riwayat, terpakai, hindari, salt, c.acara);
+      var poolIsi = { wakil: pool.pengisianSambung, tim7: pool.pengisianTim7, donatur: pool.pengisianDonatur, mumi: pool.pengisianMumi,
+                      agniyak: pool.agniyak, pengurus: pool.pengurus }[c.pengisian];
+      if (poolIsi) {
+        // terpakai {} khusus: giliran pengisian dihitung per acara, bukan dibatasi sekali sebulan.
+        b.pengisian1 = _pilihGiliran_(poolIsi, 'pengisian', riwayat, {}, hindari, salt, c.acara);
         b.pengisian2 = '';
       }
       if (c.akhir === true) b.akhir = _pilihGiliran_(pool.keimaman, 'nasehat akhir', riwayat, terpakai, hindari, salt, c.acara);
+      if (c.akhir === 'mumi') b.akhir = _pilihGiliran_(pool.akhirMumi, 'nasehat akhir', riwayat, {}, hindari, salt, c.acara);   // giliran murni per acara
+      if (c.akhir === 'ibu') b.akhir = _akhirIbuIbu_(j, tahun, pool, riwayat, {}, hindari, salt, c.acara);
     }
     // Daerahan Daerah: Pemateri, Nasehat Pengisian & Nasehat Akhir dari Pengurus Daerah (MC tetap giliran desa)
     if (c.daerah) {
@@ -2404,7 +2483,7 @@ function _susunBulan_(bulan, tahun, pool, riwayat, tersimpan, pakaiDraf, acuan) 
     b.hari = t ? hariN[t.getDay()] : (j.acuan ? j.acuan.hari : '');
     b.tglLabel = t ? (t.getDate() + ' ' + BULAN_ID_[t.getMonth()]) : '';
     b.jam = j.acuan ? j.acuan.jam : '';
-    b.tempat = j.acuan ? j.acuan.tempat : '';
+    b.tempat = j.tempat || (j.acuan ? j.acuan.tempat : '');
     return b;
   }
   var hasilMap = {};
@@ -2429,8 +2508,11 @@ function _peringatanPool_(pool) {
 }
 function _poolUntukKlien_(pool) {
   var desa = {}; pool.mubalegh.forEach(function (n) { desa[_normNama_(n)] = 1; });
+  var imamKlp = Object.keys(pool.imamKelompok || {}).map(function (k) { return pool.imamKelompok[k]; });
   return { penerobos: pool.penerobos, mubalegh: pool.mubalegh, tugasan: pool.tugasan.filter(function (n) { return !desa[_normNama_(n)]; }),
-    pengurus: pool.pengurus, agniyak: pool.agniyak, keimaman: pool.keimaman };
+    pengurus: pool.pengurus, agniyak: pool.agniyak, keimaman: pool.keimaman,
+    wakil: pool.pengisianSambung, tim7: pool.pengisianTim7, donatur: pool.pengisianDonatur, mumi: pool.pengisianMumi,
+    akhirMumi: pool.akhirMumi, imamKelompok: imamKlp };
 }
 
 /**
