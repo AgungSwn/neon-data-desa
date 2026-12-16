@@ -525,6 +525,17 @@
     #tabFullList .checkbox-box .form-check:has(input:checked) { background: #e9f5f3; border-color: #9fd0c8; color: #2f5d73; }
     #tabFullList .checkbox-box .form-check:hover { border-color: #9fd0c8; }
     #tabFullList .checkbox-box .ms-auto { grid-column: 1 / -1; justify-content: flex-end; }
+    /* ===== DAFTAR NAMA: gulir kanan-kiri dipindah ke bawah header tabel ===== */
+    .gulir-atas-wrap { position: relative; }
+    .gulir-atas { position: absolute; left: 0; height: 12px; overflow-x: auto; overflow-y: hidden; z-index: 12; background: rgba(255,255,255,.9); }
+    .gulir-atas > div { height: 1px; }
+    .gulir-atas::-webkit-scrollbar { height: 12px; }
+    .gulir-atas::-webkit-scrollbar-track { background: #eef3f5; }
+    .gulir-atas::-webkit-scrollbar-thumb { background: #9fb3bd; border-radius: 6px; border: 2px solid #eef3f5; }
+    .gulir-atas::-webkit-scrollbar-thumb:hover { background: #2f5d73; }
+    .gulir-bawah-sembunyi::-webkit-scrollbar { width: 10px; height: 0; }
+    .gulir-bawah-sembunyi::-webkit-scrollbar-track { background: #eef3f5; }
+    .gulir-bawah-sembunyi::-webkit-scrollbar-thumb { background: #9fb3bd; border-radius: 6px; border: 2px solid #eef3f5; }
     /* ===== HEADER TABEL PRATINJAU CETAK (tampilan layar) ===== */
     #tabelPratinjauCetak { border-collapse: separate !important; border-spacing: 0; }
     #tabelPratinjauCetak thead th {
@@ -12504,6 +12515,50 @@ document.addEventListener('change', function(e) {
         } catch (e) {}
         return w;
       };
+    })();
+  </script>
+  <!-- TAMBAHAN: Daftar Nama, gulir kanan-kiri tepat di bawah header tabel -->
+  <script>
+    (function() {
+      function pasang() {
+        var tabel = document.getElementById('tabelFullJamaah');
+        if (!tabel) return;
+        var gulir = tabel.closest('.table-responsive');
+        if (!gulir || gulir.parentNode.classList.contains('gulir-atas-wrap')) return;
+        var wrap = document.createElement('div');
+        wrap.className = 'gulir-atas-wrap';
+        gulir.parentNode.insertBefore(wrap, gulir);
+        wrap.appendChild(gulir);
+        gulir.classList.add('gulir-bawah-sembunyi');
+        var atas = document.createElement('div');
+        atas.className = 'gulir-atas';
+        var isi = document.createElement('div');
+        atas.appendChild(isi);
+        wrap.appendChild(atas);
+
+        atas.addEventListener('scroll', function() { if (gulir.scrollLeft !== atas.scrollLeft) gulir.scrollLeft = atas.scrollLeft; });
+        gulir.addEventListener('scroll', function() { if (atas.scrollLeft !== gulir.scrollLeft) atas.scrollLeft = gulir.scrollLeft; });
+
+        function ukur() {
+          var tinggiHeader = tabel.tHead ? tabel.tHead.offsetHeight : 0;
+          atas.style.top = (gulir.offsetTop + tinggiHeader) + 'px';
+          atas.style.width = gulir.clientWidth + 'px';
+          isi.style.width = gulir.scrollWidth + 'px';
+          atas.style.display = gulir.scrollWidth > gulir.clientWidth + 1 ? '' : 'none';
+          atas.scrollLeft = gulir.scrollLeft;
+        }
+        if (window.ResizeObserver) {
+          var ro = new ResizeObserver(ukur);
+          ro.observe(gulir);
+          ro.observe(tabel);
+        }
+        if (tabel.tBodies[0]) new MutationObserver(ukur).observe(tabel.tBodies[0], { childList: true });
+        document.querySelectorAll('.full-col').forEach(function(cb) { cb.addEventListener('change', function() { setTimeout(ukur, 0); }); });
+        window.addEventListener('resize', ukur);
+        ukur();
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang);
+      else pasang();
     })();
   </script>
 </body>
