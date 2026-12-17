@@ -933,6 +933,7 @@
               <div class="card-header bg-success text-white fw-bold d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
                 <span><i class="fa-solid fa-calendar-week me-2"></i> List Acara Sebulan</span>
                 <div class="d-flex gap-2">
+                  <button type="button" class="btn btn-light btn-sm text-success fw-semibold text-nowrap" onclick="tambahAcaraKhusus()" title="Tambah acara sekali jalan di tanggal tertentu"><i class="fa-solid fa-plus me-1"></i> Tambah Acara Khusus</button>
                   <select id="filterBulan" class="form-select form-select-sm" onchange="loadListJadwal()">
                     <option value="">-- Semua Bulan --</option>
                     <option value="01">Januari</option>
@@ -955,7 +956,7 @@
                 </div>
               </div>
               <div class="card-body bg-white">
-                <div class="small text-muted mb-2">Jadwal dibentuk otomatis dari Acuan Acara dan Petugas. Periode mengikuti siklus Minggu Ke-1 sampai minggu terakhir; jadwal dapat berlanjut ke awal bulan berikutnya. Gunakan tombol Revisi untuk perubahan manual.</div>
+                <div class="small text-muted mb-2">Jadwal dibentuk otomatis dari Acuan Acara dan Petugas. Periode mengikuti siklus Minggu Ke-1 sampai minggu terakhir; jadwal dapat berlanjut ke awal bulan berikutnya. Gunakan tombol Revisi untuk perubahan manual. Acara sekali jalan (di luar Acuan Acara) ditambah lewat tombol <b>Tambah Acara Khusus</b>.</div>
                 <div class="table-responsive table-responsive-custom">
                   <table class="table table-striped table-hover table-bordered align-middle" id="tabelListJadwal">
                     <thead>
@@ -978,7 +979,7 @@
                 <!-- Modal revisi manual jadwal -->
                 <div class="modal fade" id="modalRevisiJadwal" tabindex="-1" aria-hidden="true">
                   <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
-                    <div class="modal-header bg-success text-white"><h5 class="modal-title">Revisi Jadwal Acara</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-header bg-success text-white"><h5 class="modal-title" id="judulModalRevisiJadwal">Revisi Jadwal Acara</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button></div>
                     <div class="modal-body"><input type="hidden" id="revisiJadwalRowIndex"><input type="hidden" id="revisiJadwalId">
                       <div class="row g-3">
                         <div class="col-md-6"><label class="form-label">Tanggal</label><input type="date" id="revTanggal" class="form-control"></div>
@@ -4693,19 +4694,39 @@
           return '<tr>'+
             '<td class="text-center">'+(index+1)+'</td>'+
             '<td>'+escapeHtmlJadwal(labelHariTanggalJadwal(item))+'</td>'+
-            '<td><strong>'+escapeHtmlJadwal(item.namaAcara||'')+'</strong></td>'+
+            '<td><strong>'+escapeHtmlJadwal(item.namaAcara||'')+'</strong>'+(adalahAcaraKhusus(item)?' <span class="badge rounded-pill" style="background:#f3e8ff;color:#7e22ce;font-weight:600">Khusus</span>':'')+'</td>'+
             '<td>'+escapeHtmlJadwal(item.waktu||'')+'</td>'+
             '<td>'+escapeHtmlJadwal(item.tempat||'')+'</td>'+
             '<td>'+escapeHtmlJadwal(item.materi||'')+'</td>'+
             '<td style="white-space:normal;line-height:1.5;min-width:190px">'+formatPetugasHtmlJadwal(item)+'</td>'+
             '<td>'+escapeHtmlJadwal(item.keterangan||'')+'</td>'+
-            '<td class="text-center text-nowrap"><button type="button" class="btn btn-sm btn-revisi-soft" onclick="editJadwal('+index+')">Revisi</button></td></tr>';
+            '<td class="text-center text-nowrap"><button type="button" class="btn btn-sm btn-revisi-soft" onclick="editJadwal('+index+')">Revisi</button>'+(adalahAcaraKhusus(item)?' <button type="button" class="btn btn-sm btn-outline-danger" title="Hapus acara khusus" onclick="hapusAcaraKhusus('+index+')">Hapus</button>':'')+'</td></tr>';
         }).join('');
       }).withFailureHandler(function(err){ tbody.innerHTML='<tr><td colspan="9" class="text-center text-danger py-3">Gagal menyusun jadwal: '+escapeHtmlJadwal(err && err.message ? err.message : err)+'</td></tr>'; console.error(err); }).getJadwalListSiklus(bln,thn);
     }
 
+    function adalahAcaraKhusus(item) { return /^KHUSUS-/.test(String((item && item.idAcara) || '')); }
+
+    function tambahAcaraKhusus() {
+      var set = function(id,v){ var el = document.getElementById(id); if (el) el.value = v == null ? '' : v; };
+      ['revTanggal','revNamaAcara','revWaktu','revTempat','revMateri','revMC','revMubalegh','revPengisian','revNasehatAkhir','revKeterangan'].forEach(function(id){ set(id,''); });
+      set('revisiJadwalRowIndex',''); set('revisiJadwalId','KHUSUS-' + Date.now());
+      var j = document.getElementById('judulModalRevisiJadwal'); if (j) j.textContent = 'Tambah Acara Khusus';
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRevisiJadwal')).show();
+      setTimeout(function(){ var el = document.getElementById('revTanggal'); if (el) el.focus(); }, 300);
+    }
+
+    function hapusAcaraKhusus(index) {
+      var row = globalJadwalData[Number(index)]; if (!row || !adalahAcaraKhusus(row)) return;
+      if (!confirm('Hapus acara khusus "' + (row.namaAcara || '') + '" tanggal ' + (row.tanggal || '') + '?')) return;
+      google.script.run.withSuccessHandler(function(){
+        loadListJadwal(); if (document.getElementById('subKalenderJadwal').style.display !== 'none') renderKotakKalender();
+      }).withFailureHandler(function(err){ alert('Gagal menghapus: ' + (err && err.message ? err.message : err)); }).hapusAcaraKhusus(row.idAcara);
+    }
+
     function editJadwal(index) {
       var row = globalJadwalData[Number(index)]; if (!row) return;
+      var jdl = document.getElementById('judulModalRevisiJadwal'); if (jdl) jdl.textContent = adalahAcaraKhusus(row) ? 'Ubah Acara Khusus' : 'Revisi Jadwal Acara';
       var set = function(id,v){ document.getElementById(id).value = v == null ? '' : v; };
       set('revisiJadwalRowIndex',row.rowIndex || ''); set('revisiJadwalId',row.idAcara || '');
       set('revTanggal',row.tanggal); set('revNamaAcara',row.namaAcara); set('revWaktu',row.waktu); set('revTempat',row.tempat); set('revMateri',row.materi);
@@ -4716,13 +4737,15 @@
     function simpanRevisiJadwal() {
       var tgl = document.getElementById('revTanggal').value;
       if (!tgl) { alert('Tanggal wajib diisi.'); return; }
+      var khusus = /^KHUSUS-/.test(document.getElementById('revisiJadwalId').value || '');
+      if (khusus && !document.getElementById('revNamaAcara').value.trim()) { alert('Nama acara wajib diisi.'); return; }
       var hariArr=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], d=new Date(tgl+'T00:00:00');
       var data={rowIndex:document.getElementById('revisiJadwalRowIndex').value,idAcara:document.getElementById('revisiJadwalId').value,
         namaAcara:document.getElementById('revNamaAcara').value, tanggal:tgl, hari:hariArr[d.getDay()], waktu:document.getElementById('revWaktu').value,
         tempat:document.getElementById('revTempat').value,materi:document.getElementById('revMateri').value,
         mc:document.getElementById('revMC').value,mubalegh:document.getElementById('revMubalegh').value,
         pengisian1:document.getElementById('revPengisian').value,pengisian2:'',nasehatAkhir:document.getElementById('revNasehatAkhir').value,
-        keterangan:document.getElementById('revKeterangan').value,acuan:'Revisi Manual',modeData:'MANUAL'};
+        keterangan:document.getElementById('revKeterangan').value,acuan:khusus?'Acara Khusus':'Revisi Manual',modeData:'MANUAL'};
       data.petugas=[data.mc?'MC: '+data.mc:'',data.mubalegh?'Mubalegh: '+data.mubalegh:'',data.pengisian1?'Nasehat Pengisian: '+data.pengisian1:'',data.nasehatAkhir?'Nasehat Akhir: '+data.nasehatAkhir:''].filter(Boolean).join(' | ');
       google.script.run.withSuccessHandler(function(){
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRevisiJadwal')).hide();
@@ -10722,6 +10745,7 @@ document.addEventListener('change', function(e) {
       var row = kal2Data[Number(i)]; if (!row) return;
       var set = function (id, v) { var el = document.getElementById(id); if (el) el.value = v == null ? '' : v; };
       set('revisiJadwalRowIndex', row.rowIndex || ''); set('revisiJadwalId', row.idAcara || '');
+      var jdl = document.getElementById('judulModalRevisiJadwal'); if (jdl) jdl.textContent = /^KHUSUS-/.test(String(row.idAcara || '')) ? 'Ubah Acara Khusus' : 'Revisi Jadwal Acara';
       set('revTanggal', row.tanggal); set('revNamaAcara', row.namaAcara); set('revWaktu', row.waktu); set('revTempat', row.tempat); set('revMateri', row.materi);
       set('revMC', row.mc); set('revMubalegh', row.mubalegh); set('revPengisian', row.pengisian1 || row.pengisian2); set('revNasehatAkhir', row.nasehatAkhir); set('revKeterangan', row.keterangan);
       bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRevisiJadwal')).show();

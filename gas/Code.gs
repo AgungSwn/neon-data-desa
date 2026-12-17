@@ -531,6 +531,14 @@ function getJadwalListSiklus(bulanNomor, tahun) {
     hasilIds[id] = true;
   });
   var semua = getJadwalList();
+  // Acara khusus (sekali jalan, ditambah admin lewat tombol "Tambah Acara Khusus") ikut tampil
+  // bila tanggalnya masuk siklus bulan ini.
+  var _tz_ = Session.getScriptTimeZone() || 'Asia/Jakarta';
+  var _sAwal_ = Utilities.formatDate(awal, _tz_, 'yyyy-MM-dd'), _sAkhir_ = Utilities.formatDate(awalBerikut, _tz_, 'yyyy-MM-dd');
+  semua.forEach(function(x) {
+    var tg = String(x.tanggal || '');
+    if (/^KHUSUS-/.test(String(x.idAcara || '')) && tg >= _sAwal_ && tg < _sAkhir_) hasilIds[x.idAcara] = true;
+  });
   return semua.filter(function(x) { return !!hasilIds[x.idAcara]; }).sort(function(a,b){ return String(a.tanggal).localeCompare(String(b.tanggal)) || String(a.waktu).localeCompare(String(b.waktu)); });
 }
 
@@ -586,6 +594,19 @@ function getJadwalList() {
 
 // Daftar pilihan MC: hanya jamaah dengan Klasifikasi "4s Desa".
 
+
+/** Hapus satu acara khusus (ID berawalan KHUSUS-) berdasarkan ID, bukan nomor baris. */
+function hapusAcaraKhusus(idAcara) {
+  idAcara = String(idAcara || '');
+  if (!/^KHUSUS-/.test(idAcara)) throw new Error('Hanya acara khusus yang bisa dihapus dari sini.');
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('JadwalAcara');
+  if (!sheet || sheet.getLastRow() < 2) throw new Error('Acara tidak ditemukan.');
+  var ids = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getDisplayValues();
+  for (var i = ids.length - 1; i >= 0; i--) {
+    if (String(ids[i][0]) === idAcara) { sheet.deleteRow(i + 2); return 'Berhasil'; }
+  }
+  throw new Error('Acara tidak ditemukan.');
+}
 
 function deleteJadwal(rowIndex) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
