@@ -525,6 +525,17 @@
     #tabFullList .checkbox-box .form-check:has(input:checked) { background: #e9f5f3; border-color: #9fd0c8; color: #2f5d73; }
     #tabFullList .checkbox-box .form-check:hover { border-color: #9fd0c8; }
     #tabFullList .checkbox-box .ms-auto { grid-column: 1 / -1; justify-content: flex-end; }
+    /* ===== DAFTAR NAMA: gulir kanan-kiri dipindah ke bawah header tabel ===== */
+    .gulir-atas-wrap { position: relative; }
+    .gulir-atas { position: absolute; left: 0; height: 12px; overflow-x: auto; overflow-y: hidden; z-index: 12; background: rgba(255,255,255,.9); }
+    .gulir-atas > div { height: 1px; }
+    .gulir-atas::-webkit-scrollbar { height: 12px; }
+    .gulir-atas::-webkit-scrollbar-track { background: #eef3f5; }
+    .gulir-atas::-webkit-scrollbar-thumb { background: #9fb3bd; border-radius: 6px; border: 2px solid #eef3f5; }
+    .gulir-atas::-webkit-scrollbar-thumb:hover { background: #2f5d73; }
+    .gulir-bawah-sembunyi::-webkit-scrollbar { width: 10px; height: 0; }
+    .gulir-bawah-sembunyi::-webkit-scrollbar-track { background: #eef3f5; }
+    .gulir-bawah-sembunyi::-webkit-scrollbar-thumb { background: #9fb3bd; border-radius: 6px; border: 2px solid #eef3f5; }
     /* ===== HEADER TABEL PRATINJAU CETAK (tampilan layar) ===== */
     #tabelPratinjauCetak { border-collapse: separate !important; border-spacing: 0; }
     #tabelPratinjauCetak thead th {
@@ -1798,7 +1809,8 @@
                   </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mb-3">
-                  <button type="button" class="btn btn-outline-primary btn-sm" onclick="editSesiHistoriPresensi()"><i class="fa-solid fa-pen-to-square me-1"></i> Edit Sesi</button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="editPresensiHistoriPresensi()"><i class="fa-solid fa-user-check me-1"></i> Edit Presensi</button>
+                  <button type="button" class="btn btn-outline-primary btn-sm" onclick="editSesiHistoriPresensi()"><i class="fa-solid fa-pen-to-square me-1"></i> Ubah Tanggal/Waktu/Tempat</button>
                   <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusSesiHistoriPresensi()"><i class="fa-solid fa-trash me-1"></i> Hapus Sesi</button>
                 </div>
                 <div id="riwayatPresensiInfo" class="alert alert-info mt-2 mb-0">Pilih Acara Wajib, lalu klik Cari Histori.</div>
@@ -2057,9 +2069,9 @@
           '<td><b>' + spEsc(b.acara) + '</b>' + (b.tempat ? '<div class="small text-muted">' + spEsc(b.tempat) + '</div>' : '') + '</td>' +
           '<td>' + spSelect(i, 'mc', [['Penerobos Desa', p.penerobos]], b.mc) + (a.mc ? '' : catat('isi manual')) + '</td>' +
           '<td>' + spSelect(i, 'pemateri', [['Mubalegh Desa', p.mubalegh], ['Mubalegh Tugasan', p.tugasan || []]], b.pemateri) + (a.pemateri ? '' : catat('isi manual bila perlu')) + '</td>' +
-          '<td>' + spSelect(i, 'pengisian1', a.pengisian === 'agniyak' ? [['Agniyak Desa', p.agniyak || []]] : [['Pengurus Desa', p.pengurus]], b.pengisian1) +
+          '<td>' + spSelect(i, 'pengisian1', ({ agniyak: [['Agniyak Desa', p.agniyak || []]], wakil: [['Wakil Imam Desa', p.wakil || []]], tim7: [['Tim 7 Desa', p.tim7 || []]], donatur: [['Pengisian Donatur', p.donatur || []]], mumi: [['Ketua Muda Mudi', p.mumi || []]] })[a.pengisian] || [['Pengurus Desa', p.pengurus]], b.pengisian1) +
             (a.pengisian === 'manual' ? catat('variatif, isi manual') : (!a.pengisian ? catat('isi manual bila perlu') : '')) + '</td>' +
-          '<td>' + spSelect(i, 'akhir', [['Keimaman Desa', p.keimaman]], b.akhir) + (a.akhir === 'tetap' ? catat('tetap') : a.akhir ? '' : catat('isi manual bila perlu')) + '</td></tr>';
+          '<td>' + spSelect(i, 'akhir', a.akhir === 'mumi' ? [['Keimaman Desa + P. Firdo', p.akhirMumi || p.keimaman]] : a.akhir === 'ibu' ? [['Keimaman Desa', p.keimaman], ['Imam Kelompok (1x setahun)', p.imamKelompok || []]] : [['Keimaman Desa', p.keimaman]], b.akhir) + (a.akhir === 'tetap' ? catat('tetap') : a.akhir === 'ibu' ? catat('Imam kelompok tuan rumah 1x setahun') : a.akhir ? '' : catat('isi manual bila perlu')) + '</td></tr>';
       });
       document.getElementById('spIsi').innerHTML = h + '</tbody></table></div>';
     }
@@ -6643,6 +6655,22 @@ function buatPesanFollowUpJamaah(data) {
       }
       var tableClone = tabel.cloneNode(true);
       tableClone.removeAttribute('id');
+      // Bukan Giliran tidak dimasukkan ke rekap cetak: buang kolomnya (posisi dihitung dengan colspan).
+      (function buangKolomBG(t) {
+        var kol = -1, pos = 0;
+        var hr = t.querySelector('thead tr');
+        if (!hr) return;
+        Array.prototype.forEach.call(hr.children, function(c) { if (c.textContent.trim() === 'Bukan Giliran') kol = pos; pos += Number(c.getAttribute('colspan')) || 1; });
+        if (kol < 0) return;
+        Array.prototype.forEach.call(t.querySelectorAll('tr'), function(tr) {
+          var p = 0;
+          Array.prototype.some.call(tr.children, function(c) {
+            var n = Number(c.getAttribute('colspan')) || 1;
+            if (p === kol && n === 1) { c.remove(); return true; }
+            p += n; return p > kol;
+          });
+        });
+      })(tableClone);
       tableClone.style.cssText = 'width:100%;border-collapse:collapse;font-size:' + (portrait ? '8px' : '11px') + ';table-layout:auto;';
       tableClone.querySelectorAll('th').forEach(function(th) { th.style.cssText += ';background:#e9f0f3;color:#1d3e4f;border:1px solid #cfdbe0;border-bottom:2px solid #1d3e4f;padding:' + (portrait ? '3px' : '6px') + ';text-align:center;vertical-align:middle;'; });
       tableClone.querySelectorAll('td').forEach(function(td) { td.style.cssText += ';border:1px solid #aaa;padding:' + (portrait ? '3px' : '5px') + ';vertical-align:middle;'; });
@@ -6788,6 +6816,11 @@ function buatPesanFollowUpJamaah(data) {
           return tr.style.display !== 'none' && getComputedStyle(tr).display !== 'none' && tr.querySelector('.status-presensi-group');
         });
         if (!sourceRows.length) throw new Error('Daftar jamaah belum tersedia. Pilih acara, lalu klik “Tampilkan Jamaah”.');
+        // Bukan Giliran tidak dimasukkan ke rekap cetak.
+        sourceRows = sourceRows.filter(function(tr) {
+          var g = tr.querySelector('.status-presensi-group');
+          return String(g.getAttribute('data-status') || '').trim().toLowerCase() !== 'bukan giliran';
+        });
         var dateRaw = teks('presensiTanggal');
         var dateLabel = dateRaw;
         if (dateRaw && /^\d{4}-\d{2}-\d{2}$/.test(dateRaw)) {
@@ -6838,6 +6871,7 @@ function buatPesanFollowUpJamaah(data) {
       window.cetakPresensiOnlinePDF = function() {
         var result;
         try { result = buatEksporPresensi(); } catch (e) { alert(e.message || 'Gagal menyiapkan daftar presensi.'); return; }
+        if (window.setNamaFileCetak) setNamaFileCetak(['Daftar Hadir', (document.getElementById('presensiAcara') || {}).value, tglPdf((document.getElementById('presensiTanggal') || {}).value)]);
         var win = window.open('', '_blank', 'width=1100,height=800');
         if (!win) { alert('Pop-up diblokir. Izinkan pop-up untuk aplikasi ini, lalu coba lagi.'); return; }
         win.document.open();
@@ -6999,6 +7033,54 @@ function editSesiHistoriPresensi() {
   }).editSesiHistoriPresensi(session.acara, session.tanggal, session.jam, tanggalBaru, cocok, tempatBaru, tempatLama);
 }
 
+// Edit Presensi: buka daftar hadir sesi terpilih di Presensi Online dengan Acara, Tanggal, Waktu, Tempat terisi otomatis.
+function editPresensiHistoriPresensi() {
+  var sesiEl = document.getElementById('riwayatPresensiSesi');
+  var idx = sesiEl && sesiEl.value !== '' ? Number(sesiEl.value) : -1;
+  var session = idx >= 0 ? _historiPresensiSessions[idx] : null;
+  if (!session) { alert('Pilih sesi presensi yang ingin diedit terlebih dahulu.'); return; }
+
+  var link = document.querySelector('.sidebar-link[onclick*="tabPresensi"]');
+  switchTab('tabPresensi', link);
+
+  function ubah(el) { el.dispatchEvent(new Event('change', { bubbles: true })); }
+  function pastikanOpsi(sel, v) {
+    if (!Array.prototype.some.call(sel.options, function(o) { return o.value === v; })) {
+      var o = document.createElement('option'); o.value = v; o.textContent = v;
+      var custom = Array.prototype.filter.call(sel.options, function(x) { return x.value === 'custom'; })[0];
+      sel.insertBefore(o, custom || null);
+    }
+    sel.value = v;
+  }
+
+  var acaraSel = document.getElementById('presensiAcara');
+  pastikanOpsi(acaraSel, session.acara);
+  ['presensiKelompok', 'presensiGender'].forEach(function(id) { var el = document.getElementById(id); if (el) el.value = ''; });
+  var tglEl = document.getElementById('presensiTanggal');
+  tglEl.value = session.tanggal;
+  if (typeof otomatisIsiHariPresensi === 'function') otomatisIsiHariPresensi();
+  var jamSel = document.getElementById('presensiJam');
+  if (session.jam) pastikanOpsi(jamSel, session.jam);
+
+  var tempatSel = document.getElementById('presensiTempat');
+  var tempatCustom = document.getElementById('presensiTempatCustom');
+  var tempat = String(session.tempat || '').trim();
+  if (tempat) {
+    var adaTempat = Array.prototype.some.call(tempatSel.options, function(o) { return o.value === tempat; });
+    tempatSel.value = adaTempat ? tempat : 'custom';
+    if (tempatCustom) { tempatCustom.style.display = adaTempat ? 'none' : ''; tempatCustom.value = adaTempat ? '' : tempat; }
+  }
+
+  ubah(acaraSel); ubah(tglEl); ubah(jamSel);
+  // Muat daftar jamaah setelah semua pilihan terpasang; status tersimpan dimuat otomatis.
+  setTimeout(function() {
+    if (acaraSel.value !== session.acara) pastikanOpsi(acaraSel, session.acara);
+    loadDataPresensiJamaah();
+    var kartu = document.getElementById('tabPresensi');
+    if (kartu && kartu.scrollIntoView) kartu.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
+}
+
 function hapusSesiHistoriPresensi() {
   var sesiEl = document.getElementById('riwayatPresensiSesi');
   var idx = sesiEl && sesiEl.value !== '' ? Number(sesiEl.value) : -1;
@@ -7142,7 +7224,7 @@ var CSS_HISTORI_CETAK = '\
   .hs-kop .k3{font-size:11.5px;color:#41514f;margin-top:4px}.hs-kop .k3 b{color:#1d3e4f}\
   .hs-kop .tot{text-align:right;font-size:10px;color:#6b7a78}.hs-kop .tot b{display:block;font-family:Georgia,serif;font-size:26px;color:#2f5d73;line-height:1}\
   .hs-garis{height:2px;background:linear-gradient(90deg,#d8bb8c,#f3e3c6,#d8bb8c);margin-bottom:12px}\
-  .hs-st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}\
+  .hs-st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}\
   .hs-s{border:1px solid #e2e9ee;border-left:4px solid var(--c);border-radius:8px;padding:7px 10px}\
   .hs-s span{font-size:9.5px;font-weight:800;letter-spacing:1px;color:#6b7a78;text-transform:uppercase}\
   .hs-s b{display:block;font-size:20px;color:var(--c);line-height:1.15}.hs-s i{font-style:normal;font-size:10px;color:#6b7a78}\
@@ -7170,7 +7252,6 @@ var CSS_HISTORI_CETAK = '\
 var STATUS_HISTORI_CETAK = [
   { k: 'hadir', label: 'Hadir', c: '#11683e', bg: '#e7f6ee' },
   { k: 'ijin', label: 'Ijin', c: '#a86b00', bg: '#fff6e5' },
-  { k: 'bukan giliran', label: 'Bukan Giliran', c: '#2f5fa8', bg: '#eaf1fb' },
   { k: 'alpha', label: 'Alpha (tidak hadir tanpa keterangan)', c: '#b42318', bg: '#fdecec' }
 ];
 function htmlCetakHistoriPresensi() {
@@ -7178,6 +7259,8 @@ function htmlCetakHistoriPresensi() {
   var rows = (window._historiPresensiRowsTampil || []).slice();
   if (!session || !rows.length) return null;
   var norm = function (s) { s = String(s == null || s === '' ? 'Alpha' : s).trim().toLowerCase(); return s === 'izin' ? 'ijin' : s; };
+  // Bukan Giliran tidak dimasukkan ke rekap cetak.
+  rows = rows.filter(function (r) { return norm(r.status) !== 'bukan giliran'; });
   var grup = {}; STATUS_HISTORI_CETAK.forEach(function (g) { grup[g.k] = []; });
   rows.forEach(function (r) { var k = norm(r.status); (grup[k] || (grup[k] = [])).push(r); });
   var total = rows.length, pct = function (n) { return total ? Math.round(n / total * 100) : 0; };
@@ -7211,6 +7294,7 @@ function htmlCetakHistoriPresensi() {
 function cetakHistoriPresensiPDF() {
   var html = htmlCetakHistoriPresensi();
   if (!html) { alert('Tampilkan sesi presensi terlebih dahulu sebelum mencetak.'); return; }
+  if (window.setNamaFileCetak) { var _hs = _historiPresensiSesiAktif || {}; setNamaFileCetak([_hs.acara, tglPdf(_hs.tanggal), _hs.jam]); }
   var w = window.open('', '_blank');
   if (!w) { alert('Popup diblokir browser. Izinkan popup untuk mencetak PDF.'); return; }
   w.document.open();
@@ -7390,11 +7474,25 @@ document.addEventListener('change', function(e) {
             var terpusat = res.jenis === 'Terpusat';
             var admin = res.adminSesi || [];
 
+            // Waktu yang sudah tersimpan (mis. "Maghrib" dari link operator) tapi tidak ada di daftar
+            // Pagi/Sore/Malam ditambahkan sebagai pilihan, agar presensinya bisa dimuat & diedit.
+            var jamUnik = [];
+            lain.concat(admin).forEach(function(s) {
+              var j = String((s && s.jam) || '').trim();
+              if (!j || jamUnik.indexOf(j) !== -1) return;
+              jamUnik.push(j);
+              if (!opsiJamAda(j)) {
+                var o = document.createElement('option');
+                o.value = j; o.textContent = j;
+                jamSel.appendChild(o);
+              }
+            });
+
             if (!jam) {
               kunciTempat(false);
-              if (!terpusat && lain.length === 1 && lain[0].jam && opsiJamAda(lain[0].jam)) {
+              if (jamUnik.length === 1 && opsiJamAda(jamUnik[0])) {
                 // Hanya ada satu waktu pada tanggal ini: otomatis dipakai agar tidak terbentuk sesi kedua.
-                jamSel.value = lain[0].jam;
+                jamSel.value = jamUnik[0];
                 jamSel.dispatchEvent(new Event('change', { bubbles: true }));
                 return;
               }
@@ -8149,7 +8247,7 @@ document.addEventListener('change', function(e) {
               statusDenganPersen(k.hadir, dasarPersen, 'fw-bold text-success') +
               statusDenganPersen(k.ijin, dasarPersen, '') +
               statusDenganPersen(k.alpha, dasarPersen, '') +
-              '<td>' + k.bg + '</td>' + '<td>' + k.total + '</td>' +
+              '<td class="kol-bg">' + k.bg + '</td>' + '<td class="kol-total" data-tanpa-bg="' + dasarPersen + '">' + k.total + '</td>' +
               (perKel ? '<td>' + tombolStatus(g, k.kelompok, k.tutup, 'Tutup') + '</td>' : '') + '</tr>';
           }).join('');
 
@@ -8161,13 +8259,13 @@ document.addEventListener('change', function(e) {
               '<div class="d-flex flex-wrap align-items-center gap-2">' + kanan + '</div></div>' +
             '<div class="card-body p-2"><div class="table-responsive">' +
               '<table class="table table-sm table-bordered align-middle text-center mb-2" style="font-size:.9rem;">' +
-                '<thead class="table-success"><tr><th class="text-start">Kelompok</th><th>Tempat</th><th>Hadir</th><th>Ijin</th><th>Alpha</th><th>Bukan Giliran</th><th>Total</th>' + (perKel ? '<th>Sesi</th>' : '') + '</tr></thead>' +
+                '<thead class="table-success"><tr><th class="text-start">Kelompok</th><th>Tempat</th><th>Hadir</th><th>Ijin</th><th>Alpha</th><th class="kol-bg">Bukan Giliran</th><th>Total</th>' + (perKel ? '<th>Sesi</th>' : '') + '</tr></thead>' +
                 '<tbody>' + (baris || '<tr><td colspan="' + (perKel ? 8 : 7) + '" class="text-muted">Sesi dibuka, belum ada presensi.</td></tr>') + '</tbody>' +
                 '<tfoot><tr class="fw-bold table-light"><td class="text-start">Total</td><td></td>' +
                   statusDenganPersen(t.hadir, (Number(t.hadir)||0)+(Number(t.ijin)||0)+(Number(t.alpha)||0), 'text-success') +
                   statusDenganPersen(t.ijin, (Number(t.hadir)||0)+(Number(t.ijin)||0)+(Number(t.alpha)||0), '') +
                   statusDenganPersen(t.alpha, (Number(t.hadir)||0)+(Number(t.ijin)||0)+(Number(t.alpha)||0), '') +
-                  '<td>' + t.bg + '</td><td>' + t.total + '</td>' + (perKel ? '<td></td>' : '') + '</tr></tfoot>' +
+                  '<td class="kol-bg">' + t.bg + '</td><td class="kol-total" data-tanpa-bg="' + ((Number(t.hadir)||0)+(Number(t.ijin)||0)+(Number(t.alpha)||0)) + '">' + t.total + '</td>' + (perKel ? '<td></td>' : '') + '</tr></tfoot>' +
               '</table></div>' +
               '<div class="small">Infaq: <b>' + rp(g.infaq1) + '</b> &bull; Infaq kedua: <b>' + rp(g.infaq2) + '</b></div>' +
             '</div></div>';
@@ -8188,7 +8286,13 @@ document.addEventListener('change', function(e) {
       sec.querySelector('#gabMuat').addEventListener('click', muat);
       sec.querySelector('#gabCetak').addEventListener('click', function() {
         if (!hasil || !hasil.innerHTML.trim()) { alert('Tampilkan laporan terlebih dahulu.'); return; }
-        var isi = hasil.innerHTML;
+        // Bukan Giliran tidak dimasukkan ke rekap cetak: kolomnya dibuang, Total = Hadir + Ijin + Alpha.
+        var salinan = document.createElement('div');
+        salinan.innerHTML = hasil.innerHTML;
+        salinan.querySelectorAll('.kol-bg').forEach(function(el) { el.remove(); });
+        salinan.querySelectorAll('.kol-total[data-tanpa-bg]').forEach(function(el) { el.textContent = el.getAttribute('data-tanpa-bg'); });
+        salinan.querySelectorAll('tbody td[colspan]').forEach(function(el) { el.setAttribute('colspan', Math.max(1, (Number(el.getAttribute('colspan')) || 1) - 1)); });
+        var isi = salinan.innerHTML;
         var w = window.open('', '_blank');
         if (!w) { alert('Popup diblokir browser. Izinkan pop-up untuk mencetak laporan.'); return; }
         w.document.open();
@@ -8503,16 +8607,17 @@ document.addEventListener('change', function(e) {
       }
       function pct(v) { return (Number(v) || 0).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%'; }
 
-      function htmlRingkasan(o) {
+      function htmlRingkasan(o, cetak) {
         var hr = hurufHAktif();
+        var bg = function(v) { return cetak ? '' : '<td>' + v + '</td>'; }; // Bukan Giliran tidak dimasukkan ke rekap cetak
         return '<table class="table table-sm table-bordered align-middle text-center mb-0 tabel-ringkas" style="font-family:' + hr.css.replace(/"/g, "'") + ';font-size:' + hr.pt + 'pt;">' +
-          '<thead class="table-success"><tr><th class="text-start">Kelompok</th><th>Peserta</th><th>Hadir</th><th>Ijin</th><th>Alpha</th><th>% Hadir</th><th>Bukan Giliran</th><th>Belum Tercatat</th></tr></thead><tbody>' +
+          '<thead class="table-success"><tr><th class="text-start">Kelompok</th><th>Peserta</th><th>Hadir</th><th>Ijin</th><th>Alpha</th><th>% Hadir</th>' + (cetak ? '' : '<th>Bukan Giliran</th>') + '<th>Belum Tercatat</th></tr></thead><tbody>' +
           o.ring.map(function(r) {
             return '<tr><td class="text-start fw-semibold">' + esc(r.kelompok) + '</td><td>' + r.peserta + '</td><td class="text-success fw-bold">' + r.hadir +
-              '</td><td>' + r.ijin + '</td><td>' + r.alpha + '</td><td class="fw-bold">' + pct(r.persen) + '</td><td>' + r.bukanGiliran + '</td><td>' + r.belum + '</td></tr>';
+              '</td><td>' + r.ijin + '</td><td>' + r.alpha + '</td><td class="fw-bold">' + pct(r.persen) + '</td>' + bg(r.bukanGiliran) + '<td>' + r.belum + '</td></tr>';
           }).join('') +
           '</tbody><tfoot><tr class="fw-bold table-light"><td class="text-start">Total</td><td>' + o.tot.peserta + '</td><td class="text-success">' + o.tot.hadir +
-          '</td><td>' + o.tot.ijin + '</td><td>' + o.tot.alpha + '</td><td>' + pct(o.tot.persen) + '</td><td>' + o.tot.bukanGiliran + '</td><td>' + o.tot.belum + '</td></tr></tfoot></table>';
+          '</td><td>' + o.tot.ijin + '</td><td>' + o.tot.alpha + '</td><td>' + pct(o.tot.persen) + '</td>' + bg(o.tot.bukanGiliran) + '<td>' + o.tot.belum + '</td></tr></tfoot></table>';
       }
 
       function htmlDaftar(o, cetak) {
@@ -8566,6 +8671,8 @@ document.addEventListener('change', function(e) {
       function cetak() {
         if (!data) { alert('Tampilkan rekap terlebih dahulu.'); return; }
         var o = olah();
+        // Bukan Giliran tidak dimasukkan ke rekap cetak.
+        o.rows = o.rows.filter(function(r) { return r.status !== 'Bukan Giliran'; });
         var huruf = hurufHAktif();
         var linkHuruf = (typeof HURUF_WEB !== 'undefined' && HURUF_WEB[huruf.jenis]) ? '<link href="' + HURUF_WEB[huruf.jenis] + '" rel="stylesheet">' : '';
         function baris(label, nilai) {
@@ -8576,6 +8683,7 @@ document.addEventListener('change', function(e) {
           baris('Acara Wajib', data.acara) + baris('Tanggal', tglPanjang(data.tanggal)) + baris('Sesi', infoSesi) +
           (selKel.value ? baris('Kelompok', selKel.value) : '') + (selStatus.value ? baris('Status', selStatus.value) : '') +
           baris('Total Infaq', rp((data.infaq1 || 0) + (data.infaq2 || 0))) + '</div>';
+        if (window.setNamaFileCetak) setNamaFileCetak([data.acara, tglPdf(data.tanggal)]);
         var w = window.open('', '', 'height=600,width=800');
         if (!w) { alert('Popup diblokir browser. Izinkan pop-up untuk mencetak.'); return; }
         var jumlahInfaq = (data.infaq1 || 0) + (data.infaq2 || 0);
@@ -8648,7 +8756,7 @@ document.addEventListener('change', function(e) {
             '<div class="kanan">Daerah Malang Kota<br>Dicetak ' + esc(dicetak) + '</div></div>' +
           '<div class="sunrise"></div></div>' +
           infoKartu + kpi +
-          '<h6>Ringkasan per Kelompok</h6>' + htmlRingkasan(o) +
+          '<h6>Ringkasan per Kelompok</h6>' + htmlRingkasan(o, true) +
           '<h6>Daftar Jamaah <small>H = Hadir · I = Ijin · A = Alpha · BG = Bukan Giliran · - = belum tercatat</small></h6>' +
           daftar +
           '<div class="footer-cetak"><span>Aplikasi Jamaah · Desa Candi Badut</span><span>Copy Right by Candi Badut</span></div>' +
@@ -10069,7 +10177,7 @@ document.addEventListener('change', function(e) {
       };
       window.lkCetak = function () {
         var g = { H: [], I: [], BG: [], A: [] }; (RD.list || []).forEach(function (x) { g[x.st].push(x); });
-        var tot = (RD.list || []).length;
+        var tot = g.H.length + g.I.length + g.A.length; // Bukan Giliran tidak dimasukkan ke rekap cetak
         var h = '<div class="hs"><div class="hs-kop"><div><div class="k1">DESA CANDI BADUT &nbsp;·&nbsp; DAERAH MALANG KOTA</div><div class="k2">Rekap Kehadiran</div><div class="k3"><b>' + esc(RD.judul) + '</b> &nbsp;·&nbsp; ' + esc(RD.per) + '</div></div>' +
           '<div class="tot"><b>' + tot + '</b>jamaah</div></div><div class="hs-garis"></div><div class="hs-st">';
         STATUS_HISTORI_CETAK.forEach(function (s) { var k = s.k === 'hadir' ? 'H' : s.k === 'ijin' ? 'I' : s.k === 'alpha' ? 'A' : 'BG', n = g[k].length; h += '<div class="hs-s" style="--c:' + s.c + '"><span>' + esc(s.label.split(' (')[0]) + '</span><b>' + n + '</b><i>' + (tot ? Math.round(n / tot * 100) : 0) + '% dari ' + tot + '</i></div>'; });
@@ -10096,7 +10204,7 @@ document.addEventListener('change', function(e) {
         .rk-kop .k3{font-size:13px;color:#41514f;margin-top:5px;max-width:560px;line-height:1.45}.rk-kop .k3 b{color:#1d3e4f}\
         .rk-kop .pc{text-align:right}.rk-kop .pc b{display:block;font-family:Georgia,serif;font-size:44px;line-height:1}.rk-kop .pc span{font-size:11px;color:#6b7a78;font-weight:800;letter-spacing:1.5px}\
         .rk-garis{height:2px;background:linear-gradient(90deg,#d8bb8c,#f3e3c6,#d8bb8c);margin-bottom:14px}\
-        .rk-kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:8px}\
+        .rk-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:8px}\
         .rk-kpi div{border:1px solid #e2e9ee;border-left:5px solid var(--c);border-radius:10px;padding:9px 12px}\
         .rk-kpi span{display:block;font-size:10.5px;font-weight:800;letter-spacing:1px;color:#6b7a78;text-transform:uppercase}\
         .rk-kpi b{display:block;font-size:24px;color:var(--c);line-height:1.2;margin-top:2px}\
@@ -10149,7 +10257,8 @@ document.addEventListener('change', function(e) {
         var dims = konteks.dims || [], d0 = dims[0];
         function lbl(v) { v = String(v == null ? '' : v).trim(); return v && v !== '-' ? v : '(belum diisi)'; }
         function nol() { return { hadir: 0, ijin: 0, sakit: 0, alpha: 0, bukanGiliran: 0 }; }
-        function tambah(t, r) { ['hadir', 'ijin', 'sakit', 'alpha', 'bukanGiliran'].forEach(function (k) { t[k] += Number(r[k]) || 0; }); return t; }
+        // Bukan Giliran tidak dimasukkan ke rekap cetak.
+        function tambah(t, r) { ['hadir', 'ijin', 'sakit', 'alpha'].forEach(function (k) { t[k] += Number(r[k]) || 0; }); return t; }
         // Data paling rinci (semua dimensi) + infaq per nilai dimensi pertama.
         var daun = [];
         if (dims.length > 1) Object.keys(konteks.rinci || {}).forEach(function (k) { daun = daun.concat(konteks.rinci[k]); });
@@ -10187,7 +10296,7 @@ document.addEventListener('change', function(e) {
           if (!r || !((r.hadir || 0) + (r.ijin || 0) + (r.sakit || 0) + (r.alpha || 0) + (r.bukanGiliran || 0))) return '<td class="mx-k"><span class="mx-kosong">—</span></td>';
           var p = persen(r), kls = p == null ? 'abu' : p >= 60 ? 'baik' : p >= 30 ? 'cukup' : 'kurang';
           return '<td class="mx-k ' + kls + (besar ? ' besar' : '') + '"><b style="color:' + warna(p) + '">' + (p == null ? '–' : p + '%') + '</b>' +
-            '<i>H ' + angka(r.hadir) + ' · I ' + angka((r.ijin || 0) + (r.sakit || 0)) + ' · A ' + angka(r.alpha) + (r.bukanGiliran ? ' · BG ' + angka(r.bukanGiliran) : '') + '</i></td>';
+            '<i>H ' + angka(r.hadir) + ' · I ' + angka((r.ijin || 0) + (r.sakit || 0)) + ' · A ' + angka(r.alpha) + '</i></td>';
         }
         var filt = Object.keys(konteks.filters || {}).map(function (k) { return '<b>' + esc(namaDim(k)) + ':</b> ' + esc(konteks.filters[k].join(', ')); });
         tetap.forEach(function (t) { var s = '<b>' + esc(namaDim(t.d)) + ':</b> ' + esc(t.v); if (filt.indexOf(s) === -1 && !(konteks.filters || {})[t.d]) filt.push(s); });
@@ -10199,7 +10308,6 @@ document.addEventListener('change', function(e) {
           '<div style="--c:#2e9e5b"><span>Hadir</span><b>' + angka(tot.hadir) + '</b></div>' +
           '<div style="--c:#b7791f"><span>Ijin / Sakit</span><b>' + angka(tot.ijin + tot.sakit) + '</b></div>' +
           '<div style="--c:#d64545"><span>Alpha</span><b>' + angka(tot.alpha) + '</b></div>' +
-          '<div style="--c:#7d8a88"><span>Bukan Giliran</span><b>' + angka(tot.bukanGiliran) + '</b></div>' +
           '<div style="--c:#8a6a3c"><span>Total Infaq</span><b>' + rp(infaq) + '</b></div></div>';
         h += '<table class="mx"><thead><tr><th class="l">' + esc(dimBaris.length ? dimBaris.map(function (e) { return namaDim(e.d); }).join(' · ') : '') + '</th>' +
           kolNilai.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '<th class="tt">' + (kol ? 'Total' : 'Kehadiran') + '</th>' + (infaqKolom ? '<th class="inf">Infaq</th>' : '') + '</tr></thead><tbody>';
@@ -10209,8 +10317,8 @@ document.addEventListener('change', function(e) {
         });
         if (baris.length > 1) h += '<tr class="mx-tot"><td class="mx-n">TOTAL</td>' + kolNilai.map(function (c) { return sel(totKol[c]); }).join('') + sel(tot, true) + (infaqKolom ? '<td class="mx-inf">' + rp(infaq) + '</td>' : '') + '</tr>';
         h += '</tbody></table>';
-        h += '<div class="mx-leg"><span><i class="baik"></i>≥ 60% baik</span><span><i class="cukup"></i>30–59% cukup</span><span><i class="kurang"></i>&lt; 30% perlu perhatian</span><span class="hk">H = hadir · I = ijin/sakit · A = alpha · BG = bukan giliran</span></div>';
-        h += '<div class="rk-ket">Persentase = hadir ÷ (hadir + ijin + sakit + alpha); bukan giliran tidak dihitung. Hadir di salah satu sesi dalam sehari dihitung 1 hadir. Sambung Kelompok belum dihitung.</div>';
+        h += '<div class="mx-leg"><span><i class="baik"></i>≥ 60% baik</span><span><i class="cukup"></i>30–59% cukup</span><span><i class="kurang"></i>&lt; 30% perlu perhatian</span><span class="hk">H = hadir · I = ijin/sakit · A = alpha</span></div>';
+        h += '<div class="rk-ket">Persentase = hadir ÷ (hadir + ijin + sakit + alpha); bukan giliran tidak dimasukkan rekap. Hadir di salah satu sesi dalam sehari dihitung 1 hadir. Sambung Kelompok belum dihitung.</div>';
         return h + '<div class="rk-kaki"><span>Aplikasi Jamaah · Desa Candi Badut</span><span>Dicetak ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></div></div>';
       }
       var cetakLama = window.cetakLaporanPDF, jpgLama = window.unduhLaporanJPG;
@@ -11913,7 +12021,7 @@ document.addEventListener('change', function(e) {
         .rk-kop .k3{font-size:13px;color:#41514f;margin-top:5px;max-width:560px;line-height:1.45}.rk-kop .k3 b{color:#1d3e4f}\
         .rk-kop .pc{text-align:right}.rk-kop .pc b{display:block;font-family:Georgia,serif;font-size:44px;line-height:1}.rk-kop .pc span{font-size:11px;color:#6b7a78;font-weight:800;letter-spacing:1.5px}\
         .rk-garis{height:2px;background:linear-gradient(90deg,#d8bb8c,#f3e3c6,#d8bb8c);margin-bottom:14px}\
-        .rk-kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:8px}\
+        .rk-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:8px}\
         .rk-kpi div{border:1px solid #e2e9ee;border-left:5px solid var(--c);border-radius:10px;padding:9px 12px}\
         .rk-kpi span{display:block;font-size:10.5px;font-weight:800;letter-spacing:1px;color:#6b7a78;text-transform:uppercase}\
         .rk-kpi b{display:block;font-size:24px;color:var(--c);line-height:1.2;margin-top:2px}\
@@ -11971,7 +12079,7 @@ document.addEventListener('change', function(e) {
         function nol() { return { hadir: 0, ijin: 0, alpha: 0, bukanGiliran: 0 }; }
         function tambah(t, r) {
           if (r.status === 'Hadir') t.hadir++; else if (r.status === 'Ijin') t.ijin++;
-          else if (r.status === 'Alpha') t.alpha++; else if (r.status === 'Bukan Giliran') t.bukanGiliran++;
+          else if (r.status === 'Alpha') t.alpha++; // Bukan Giliran tidak dimasukkan ke rekap
         }
         function ps(t) { var n = t.hadir + t.ijin + t.alpha; return n ? Math.round(t.hadir / n * 100) : null; }
         function warnaP(p) { return p == null ? '#7d8a88' : p >= 60 ? '#1f8a4c' : p >= 30 ? '#b7791f' : '#c53030'; }
@@ -11984,10 +12092,10 @@ document.addEventListener('change', function(e) {
         });
         urut.sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); });
         function sel(t, besar) {
-          if (!(t.hadir + t.ijin + t.alpha + t.bukanGiliran)) return '<td class="mx-k"><span class="mx-kosong">—</span></td>';
+          if (!(t.hadir + t.ijin + t.alpha)) return '<td class="mx-k"><span class="mx-kosong">—</span></td>';
           var p = ps(t), k = p == null ? '' : p >= 60 ? 'baik' : p >= 30 ? 'cukup' : 'kurang';
           return '<td class="mx-k ' + k + (besar ? ' besar' : '') + '"><b style="color:' + warnaP(p) + '">' + (p == null ? '–' : p + '%') + '</b>' +
-            '<i>H ' + t.hadir + ' · I ' + t.ijin + ' · A ' + t.alpha + (t.bukanGiliran ? ' · BG ' + t.bukanGiliran : '') + '</i></td>';
+            '<i>H ' + t.hadir + ' · I ' + t.ijin + ' · A ' + t.alpha + '</i></td>';
         }
         var pT = ps(tot.T), infaq = (data.infaq1 || 0) + (data.infaq2 || 0);
         var sesi = (data.sesi || []).map(function (s) { return s.jam; }).join(', ');
@@ -11999,18 +12107,18 @@ document.addEventListener('change', function(e) {
           '<div style="--c:#2e9e5b"><span>Hadir</span><b>' + tot.T.hadir + '</b></div>' +
           '<div style="--c:#b7791f"><span>Ijin / Sakit</span><b>' + tot.T.ijin + '</b></div>' +
           '<div style="--c:#d64545"><span>Alpha</span><b>' + tot.T.alpha + '</b></div>' +
-          '<div style="--c:#7d8a88"><span>Bukan Giliran</span><b>' + tot.T.bukanGiliran + '</b></div>' +
           '<div style="--c:#8a6a3c"><span>Total Infaq</span><b>' + rp(infaq) + '</b></div></div>';
         h += '<table class="mx"><thead><tr><th class="l">Kelompok</th><th>Laki-laki</th><th>Perempuan</th><th class="tt">Total</th></tr></thead><tbody>';
         urut.forEach(function (k) { var b = per[k]; h += '<tr><td class="mx-n">' + esc(k) + '</td>' + sel(b.L) + sel(b.P) + sel(b.T, true) + '</tr>'; });
         if (urut.length > 1) h += '<tr class="mx-tot"><td class="mx-n">TOTAL</td>' + sel(tot.L) + sel(tot.P) + sel(tot.T, true) + '</tr>';
         h += '</tbody></table>';
-        h += '<div class="mx-leg"><span><i class="baik"></i>≥ 60% baik</span><span><i class="cukup"></i>30–59% cukup</span><span><i class="kurang"></i>&lt; 30% perlu perhatian</span><span class="hk">H = hadir · I = ijin/sakit · A = alpha · BG = bukan giliran</span></div>';
-        h += '<div class="rk-ket">Persentase = hadir ÷ (hadir + ijin + alpha); bukan giliran dan belum tercatat tidak dihitung. Semua sesi pada hari itu digabung: hadir di salah satu sesi dihitung 1 hadir.</div>';
+        h += '<div class="mx-leg"><span><i class="baik"></i>≥ 60% baik</span><span><i class="cukup"></i>30–59% cukup</span><span><i class="kurang"></i>&lt; 30% perlu perhatian</span><span class="hk">H = hadir · I = ijin/sakit · A = alpha</span></div>';
+        h += '<div class="rk-ket">Persentase = hadir ÷ (hadir + ijin + alpha); bukan giliran dan belum tercatat tidak dimasukkan rekap. Semua sesi pada hari itu digabung: hadir di salah satu sesi dihitung 1 hadir.</div>';
         return h + '<div class="rk-kaki"><span>Aplikasi Jamaah · Desa Candi Badut</span><span>Dicetak ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></div></div>';
       }
       window.cetakLaporanHarian = function () {
         var html = htmlLaporanHarian(); if (!html) { alert('Tampilkan rekap terlebih dahulu.'); return; }
+        if (window.setNamaFileCetak) setNamaFileCetak(['Rekap Kehadiran', data.acara, tglPdf(data.tanggal)]);
         var w = window.open('', '_blank'); if (!w) { alert('Pop-up diblokir. Izinkan pop-up untuk aplikasi ini, lalu coba lagi.'); return; }
         w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Rekap Kehadiran & Infaq - ' + esc(data.acara) + '</title><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">' +
           '<style>@page{size:A4 portrait;margin:11mm}body{margin:0}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}' + CSS_RH + '</style></head><body>' + html + '</body></html>');
@@ -12069,6 +12177,8 @@ document.addEventListener('change', function(e) {
       function cetak() {
         if (!data) { alert('Tampilkan rekap terlebih dahulu.'); return; }
         var o = olah();
+        // Bukan Giliran tidak dimasukkan ke rekap cetak.
+        o.rows = o.rows.filter(function(r) { return r.status !== 'Bukan Giliran'; });
         var huruf = hurufHAktif();
         var linkHuruf = (typeof HURUF_WEB !== 'undefined' && HURUF_WEB[huruf.jenis]) ? '<link href="' + HURUF_WEB[huruf.jenis] + '" rel="stylesheet">' : '';
         function baris(label, nilai) {
@@ -12079,6 +12189,7 @@ document.addEventListener('change', function(e) {
           baris('Acara Wajib', data.acara) + baris('Tanggal', tglPanjang(data.tanggal)) + baris('Sesi', infoSesi) +
           (selKel.value ? baris('Kelompok', selKel.value) : '') + (selStatus.value ? baris('Status', selStatus.value) : '') +
           baris('Total Infaq', rp((data.infaq1 || 0) + (data.infaq2 || 0))) + '</div>';
+        if (window.setNamaFileCetak) setNamaFileCetak([data.acara, tglPdf(data.tanggal)]);
         var w = window.open('', '', 'height=600,width=800');
         if (!w) { alert('Popup diblokir browser. Izinkan pop-up untuk mencetak.'); return; }
         var jumlahInfaq = (data.infaq1 || 0) + (data.infaq2 || 0);
@@ -12202,13 +12313,28 @@ document.addEventListener('change', function(e) {
           sebelumnya.call(this, 'harian');      // rantai lama menyembunyikan seksi lain
           sec.style.display = '';
           btnH.className = 'btn btn-success';
-          if (!sudahMuatDaftar) muatDaftar();
+          segarkanHarian();
           return;
         }
         sec.style.display = 'none';
         btnH.className = 'btn btn-outline-success';
         return sebelumnya.apply(this, arguments);
       };
+
+      // Data Rekap Harian selalu diambil ulang saat dibuka, agar hasil edit presensi langsung terlihat tanpa refresh halaman.
+      function segarkanHarian() {
+        var adaTampil = !!(data && selPilih.value);
+        muatDaftar();
+        if (adaTampil) tampilkan();
+      }
+      var switchTabAsli = window.switchTab;
+      if (typeof switchTabAsli === 'function') {
+        window.switchTab = function(tabId) {
+          var r = switchTabAsli.apply(this, arguments);
+          if (tabId === 'tabLaporan' && sec.style.display !== 'none') segarkanHarian();
+          return r;
+        };
+      }
     })();
   </script>
 
@@ -12351,5 +12477,89 @@ document.addEventListener('change', function(e) {
       });
     })();
   </script>
+  <!-- ===== TAMBAHAN: Nama file PDF = judul halaman cetak =====
+       Browser memakai judul (<title>) jendela cetak sebagai nama file "Simpan sebagai PDF".
+       Semua jendela cetak diberi judul: nama yang disiapkan fungsi cetak (mis. "Musyawarah Pleno Desa 10 Des 2026"),
+       atau judul besar di kop halaman cetak. -->
+  <script>
+    (function () {
+      var BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      function bersih(t) {
+        return String(t == null ? '' : t).replace(/[\\\/:*?"<>|#%]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
+      }
+      // "2026-12-10" -> "10 Des 2026"
+      window.tglPdf = function (v) {
+        var m = String(v == null ? '' : v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return m ? Number(m[3]) + ' ' + BULAN[Number(m[2]) - 1] + ' ' + m[1] : String(v == null ? '' : v);
+      };
+      var namaBerikut = '';
+      window.setNamaFileCetak = function (bagian) {
+        namaBerikut = bersih([].concat(bagian).filter(function (x) { return x && String(x).trim(); }).join(' '));
+      };
+      function judulKop(d) {
+        var el = d.querySelector('.tc-kop .k2, .kop .k2, .k2, h1, h2, h3');
+        return el ? bersih(el.textContent) : '';
+      }
+      var bukaAsli = window.open;
+      window.open = function () {
+        var w = bukaAsli.apply(window, arguments);
+        var nama = namaBerikut; namaBerikut = '';
+        if (!w) return w;
+        try {
+          var d = w.document, tutupAsli = d.close;
+          d.close = function () {
+            var r = tutupAsli.apply(d, arguments);
+            try { var n = nama || judulKop(d) || bersih(d.title); if (n) d.title = n; } catch (e) {}
+            return r;
+          };
+        } catch (e) {}
+        return w;
+      };
+    })();
+  </script>
+  <!-- TAMBAHAN: Daftar Nama, gulir kanan-kiri tepat di bawah header tabel -->
+  <script>
+    (function() {
+      function pasang() {
+        var tabel = document.getElementById('tabelFullJamaah');
+        if (!tabel) return;
+        var gulir = tabel.closest('.table-responsive');
+        if (!gulir || gulir.parentNode.classList.contains('gulir-atas-wrap')) return;
+        var wrap = document.createElement('div');
+        wrap.className = 'gulir-atas-wrap';
+        gulir.parentNode.insertBefore(wrap, gulir);
+        wrap.appendChild(gulir);
+        gulir.classList.add('gulir-bawah-sembunyi');
+        var atas = document.createElement('div');
+        atas.className = 'gulir-atas';
+        var isi = document.createElement('div');
+        atas.appendChild(isi);
+        wrap.appendChild(atas);
+
+        atas.addEventListener('scroll', function() { if (gulir.scrollLeft !== atas.scrollLeft) gulir.scrollLeft = atas.scrollLeft; });
+        gulir.addEventListener('scroll', function() { if (atas.scrollLeft !== gulir.scrollLeft) atas.scrollLeft = gulir.scrollLeft; });
+
+        function ukur() {
+          var tinggiHeader = tabel.tHead ? tabel.tHead.offsetHeight : 0;
+          atas.style.top = (gulir.offsetTop + tinggiHeader) + 'px';
+          atas.style.width = gulir.clientWidth + 'px';
+          isi.style.width = gulir.scrollWidth + 'px';
+          atas.style.display = gulir.scrollWidth > gulir.clientWidth + 1 ? '' : 'none';
+          atas.scrollLeft = gulir.scrollLeft;
+        }
+        if (window.ResizeObserver) {
+          var ro = new ResizeObserver(ukur);
+          ro.observe(gulir);
+          ro.observe(tabel);
+        }
+        if (tabel.tBodies[0]) new MutationObserver(ukur).observe(tabel.tBodies[0], { childList: true });
+        document.querySelectorAll('.full-col').forEach(function(cb) { cb.addEventListener('change', function() { setTimeout(ukur, 0); }); });
+        window.addEventListener('resize', ukur);
+        ukur();
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pasang);
+      else pasang();
+    })();
+  </script>
 </body>
-</html> 
+</html> 

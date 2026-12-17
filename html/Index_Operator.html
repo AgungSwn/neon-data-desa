@@ -3054,24 +3054,26 @@
       }).getOpsiLaporanOperator();
     }
 
-    function gambar(d) {
+    function gambar(d, cetak) {
       var t = d.total || {};
+      // Saat dicetak/diunduh, kolom Bukan Giliran tidak dimasukkan ke rekap.
+      var bg = function (v) { return cetak ? '' : '<td class="bg">' + v + '</td>'; }, thBG = cetak ? '' : '<th>BG</th>';
       var thS = d.sesi.map(function (s) { return '<th title="' + esc(s.hari + ' ' + s.jam + (s.tempat ? ' · ' + s.tempat : '')) + '">' + esc(s.label) + (d.sesi.filter(function (x) { return x.label === s.label; }).length > 1 ? '<br><small>' + esc(s.jam) + '</small>' : '') + '</th>'; }).join('');
       var kelas = { H: 'h', I: 'i', A: 'a', BG: 'bg', '-': 'x' };
       var barisOrang = d.rows.map(function (r, i) {
-        return '<tr><td>' + (i + 1) + '</td><td class="kiri nm">' + esc(r.nama) + '</td><td class="h">' + r.h + '</td><td class="i">' + r.i + '</td><td class="a">' + r.a + '</td><td class="bg">' + r.bg + '</td><td>' + persen(r.persen) + '</td>' +
+        return '<tr><td>' + (i + 1) + '</td><td class="kiri nm">' + esc(r.nama) + '</td><td class="h">' + r.h + '</td><td class="i">' + r.i + '</td><td class="a">' + r.a + '</td>' + bg(r.bg) + '<td>' + persen(r.persen) + '</td>' +
           r.kode.map(function (k) { return '<td class="' + kelas[k] + '">' + (k === '-' ? '·' : k) + '</td>'; }).join('') + '</tr>';
-      }).join('') || '<tr><td colspan="' + (7 + d.sesi.length) + '" class="x">Tidak ada jamaah.</td></tr>';
+      }).join('') || '<tr><td colspan="' + ((cetak ? 6 : 7) + d.sesi.length) + '" class="x">Tidak ada jamaah.</td></tr>';
       var barisSesi = d.sesi.map(function (s) {
-        return '<tr><td class="kiri">' + esc(s.hari + ', ' + s.label) + '</td><td>' + esc(s.jam) + '</td><td class="kiri">' + esc(s.tempat || '-') + '</td><td class="h">' + s.h + '</td><td class="i">' + s.i + '</td><td class="a">' + s.a + '</td><td class="bg">' + s.bg + '</td><td>' + persen(s.persen) + '</td><td>' + rp(s.infaq1 + s.infaq2) + '</td></tr>';
-      }).join('') || '<tr><td colspan="9" class="x">Belum ada presensi pada bulan ini.</td></tr>';
+        return '<tr><td class="kiri">' + esc(s.hari + ', ' + s.label) + '</td><td>' + esc(s.jam) + '</td><td class="kiri">' + esc(s.tempat || '-') + '</td><td class="h">' + s.h + '</td><td class="i">' + s.i + '</td><td class="a">' + s.a + '</td>' + bg(s.bg) + '<td>' + persen(s.persen) + '</td><td>' + rp(s.infaq1 + s.infaq2) + '</td></tr>';
+      }).join('') || '<tr><td colspan="' + (cetak ? 8 : 9) + '" class="x">Belum ada presensi pada bulan ini.</td></tr>';
       return '<div class="lo" id="lapOpKartu">' +
         '<div class="lo-kop"><div class="k1">Laporan Presensi Kelompok · ' + esc(d.periode) + '</div><div class="k2">' + esc(d.acara) + '</div><div class="k3">Kelompok ' + esc(d.kelompok) + '</div></div>' +
         '<div class="lo-kpi"><div><span>Sesi</span><b>' + d.sesi.length + '</b></div><div><span>Jamaah</span><b>' + d.rows.length + '</b></div>' +
         '<div><span>Kehadiran</span><b>' + (t.persen == null ? '–' : t.persen + '%') + '</b></div><div><span>Total infaq</span><b style="font-size:15px">' + rp(t.infaq1 + t.infaq2) + '</b></div></div>' +
-        '<div class="lo-h">Rekap per sesi</div><div class="lo-tw"><table><thead><tr><th class="kiri">Tanggal</th><th>Waktu</th><th class="kiri">Tempat</th><th>H</th><th>I/S</th><th>A</th><th>BG</th><th>Hadir</th><th>Infaq</th></tr></thead><tbody>' + barisSesi + '</tbody></table></div>' +
-        '<div class="lo-h">Rekap per jamaah</div><div class="lo-tw"><table><thead><tr><th>No</th><th class="kiri">Nama</th><th>H</th><th>I/S</th><th>A</th><th>BG</th><th>Hadir</th>' + thS + '</tr></thead><tbody>' + barisOrang + '</tbody></table></div>' +
-        '<div class="lo-ket">H = Hadir · I/S = Ijin/Sakit · A = Alpha · BG = Bukan Giliran (tidak dihitung) · titik = belum tercatat. Persentase = Hadir ÷ (Hadir + Ijin/Sakit + Alpha).</div>' +
+        '<div class="lo-h">Rekap per sesi</div><div class="lo-tw"><table><thead><tr><th class="kiri">Tanggal</th><th>Waktu</th><th class="kiri">Tempat</th><th>H</th><th>I/S</th><th>A</th>' + thBG + '<th>Hadir</th><th>Infaq</th></tr></thead><tbody>' + barisSesi + '</tbody></table></div>' +
+        '<div class="lo-h">Rekap per jamaah</div><div class="lo-tw"><table><thead><tr><th>No</th><th class="kiri">Nama</th><th>H</th><th>I/S</th><th>A</th>' + thBG + '<th>Hadir</th>' + thS + '</tr></thead><tbody>' + barisOrang + '</tbody></table></div>' +
+        '<div class="lo-ket">H = Hadir · I/S = Ijin/Sakit · A = Alpha · BG = Bukan Giliran (tidak ' + (cetak ? 'dimasukkan rekap' : 'dihitung') + ') · titik = belum tercatat. Persentase = Hadir ÷ (Hadir + Ijin/Sakit + Alpha).</div>' +
       '</div>';
     }
 
@@ -3106,7 +3108,7 @@
           var wadah = document.createElement('div');
           wadah.id = 'tabLaporanOp';
           wadah.style.cssText = 'position:fixed;left:-30000px;top:0;width:' + Math.max(520, 360 + terakhir.sesi.length * 46) + 'px;padding:12px;background:#fff';
-          wadah.innerHTML = gambar(terakhir).replace(/class="lo-tw"/g, 'class="lo-tw" style="overflow:visible"');
+          wadah.innerHTML = gambar(terakhir, true).replace(/class="lo-tw"/g, 'class="lo-tw" style="overflow:visible"');
           document.body.appendChild(wadah);
           return html2canvas(wadah, { scale: 2, backgroundColor: '#ffffff' }).then(function (c) {
             wadah.remove();

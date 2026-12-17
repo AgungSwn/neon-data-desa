@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daftar Mubalegh Sedesa</title><link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1a14);--card:light-dark(#f7f9f6,#15241c);--ink:light-dark(#17231c,#e8f0ea);--mut:light-dark(#5d6b62,#9db0a3);--line:light-dark(#e3e8e1,#24372c);--g:#14532d;--g2:light-dark(#1e6b45,#4cc38a);--acc:light-dark(#b07d1a,#e6b450);--l:#2f7fc1;--p:#d0577b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:linear-gradient(140deg,#1e6b45,#0f3f23);color:#fff;padding:22px 16px 18px}
+.in{max-width:640px;margin:0 auto}
+.eb{font-size:13px;opacity:.85}
+h1{font-size:32px;line-height:1.05;margin:6px 0 4px;font-weight:800}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.s{background:rgba(255,255,255,.13);border-radius:12px;padding:8px 10px}
+.s b{display:block;font-size:22px;font-weight:800;line-height:1.2}.s span{font-size:13px;opacity:.9}
+.bar{height:6px;background:rgba(255,255,255,.2);border-radius:3px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:#a7f3c6;width:0;transition:width .2s}
+.tools{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
+input[type=search]{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.f{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:8px;padding-bottom:2px}
+.f button,.act button{flex:none;font:600 14px Inter,sans-serif;min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.f button[aria-pressed=true]{background:var(--g2);border-color:var(--g2);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{padding:4px 16px 30px}
+.kel{margin-top:16px}
+.kh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--g2);padding-bottom:4px}
+.kh h2{margin:0;font-size:20px;color:var(--g2)}.kh span{font-size:13px;color:var(--mut)}
+.sub{font-size:13px;font-weight:700;color:var(--acc);margin:12px 0 2px}
+label.r{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 2px;border-bottom:1px dashed var(--line);cursor:pointer}
+.no{width:22px;text-align:right;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}.dot.L{background:var(--l)}.dot.P{background:var(--p)}
+.nm{flex:1;font-weight:500}
+.tg{font-size:13px;font-weight:600;color:var(--g2);background:color-mix(in srgb,var(--g2) 14%,transparent);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+input[type=checkbox]{appearance:none;width:26px;height:26px;border:2px solid var(--mut);border-radius:7px;flex:none;margin:0;display:grid;place-content:center;background:var(--bg);cursor:pointer}
+input[type=checkbox]:checked{background:var(--g2);border-color:var(--g2)}
+input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--bg);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+label.r:has(:checked) .nm{color:var(--mut)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.lg{font-size:13px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.lg i{display:inline-block;margin-right:5px}
+#msg{font-size:13px;color:var(--g2);margin-top:8px;min-height:20px}
+.empty{color:var(--mut);padding:20px 0;text-align:center}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.add{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.add h3{margin:0 0 8px;font-size:16px}
+.add .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.add input[type=text],.add select{width:100%;font:16px Inter,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.add input[type=text]{grid-column:1/-1}
+.add .pri,.r .del{font:600 14px Inter,sans-serif;min-height:44px;border-radius:10px;border:0;cursor:pointer}
+.add .pri{grid-column:1/-1;background:var(--g2);color:var(--bg)}
+.r .del{min-height:32px;min-width:32px;background:transparent;color:var(--mut);font-size:18px;border:0;padding:0}
+.tg.m{color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)}
+select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style></head><body>
+<header><div class="in"><div class="eb">Desa Candi Badut · Daerah Malang Kota</div><h1>Daftar Mubalegh Sedesa</h1><div class="eb">Data Aplikasi Jamaah per 16 Desember 2026</div>
+<div class="st"><div class="s"><b id="sT">0</b><span>mubalegh</span></div><div class="s"><b id="sC">0</b><span>sudah valid</span></div><div class="s"><b id="sB">0</b><span>belum dicek</span></div></div>
+<div class="bar"><i id="pb"></i></div></div></header>
+<div class="tools"><div class="in"><input type="search" id="q" placeholder="Cari nama…" aria-label="Cari nama"><div class="f" id="f"></div></div></div>
+<main><div class="in"><div id="list"></div>
+<div class="lg"><span><i class="dot L"></i>Laki-laki</span><span><i class="dot P"></i>Perempuan</span><span>Centang = nama sudah benar. Centang dan nama tambahan tersimpan di HP ini</span></div>
+<form class="add" id="fa"><h3>Tambah nama manual</h3><div class="g"><input type="text" id="aN" placeholder="Nama mubalegh" aria-label="Nama" required><select id="aK" aria-label="Kelompok"></select><select id="aT" aria-label="Kategori"><option value="B">Bapak-bapak</option><option value="I">Ibu-ibu</option><option value="M" selected>Muda-mudi</option></select><select id="aG" aria-label="Jenis kelamin"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select><button class="pri" type="submit">Tambah ke daftar</button></div></form>
+<div class="act"><button id="cpY">Salin yang sudah valid</button><button id="cpN">Salin yang belum valid</button><button id="rs">Hapus semua centang</button></div><div id="msg"></div></div></main>
+<script>
+{
+const D0=[["P. Azhar Aan", "Candi Badut", "B", "L", "Desa"], ["P. Firdo Maulana", "Candi Badut", "B", "L", ""], ["P. Rizki Alfain", "Candi Badut", "B", "L", ""], ["P. Royan Nur", "Candi Badut", "B", "L", ""], ["P. Wijaya", "Candi Badut", "B", "L", ""], ["B. Dian Yusuf", "Candi Badut", "I", "P", ""], ["B. Rani Irianto", "Candi Badut", "I", "P", ""], ["B. Sofia Royan", "Candi Badut", "I", "P", ""], ["B. Winda Fibriani", "Candi Badut", "I", "P", ""], ["B. Yesi Firdo", "Candi Badut", "I", "P", ""], ["Arya Am", "Candi Badut", "M", "L", ""], ["Ayu", "Candi Badut", "M", "P", "Tugasan"], ["Bagas Bin Sukarjo", "Candi Badut", "M", "L", ""], ["Damar Wijaya", "Candi Badut", "M", "L", ""], ["Dika Bin Kuncoro", "Candi Badut", "M", "L", ""], ["Galang Nurhasan", "Candi Badut", "M", "L", "Tugasan"], ["Ghalin", "Candi Badut", "M", "L", ""], ["Kayyis Binti Agung", "Candi Badut", "M", "P", ""], ["Leily Rohmah Kos", "Candi Badut", "M", "P", ""], ["Lubis Maulana", "Candi Badut", "M", "L", ""], ["Nanda Binti Dhuhri", "Candi Badut", "M", "P", ""], ["Nandia Kos", "Candi Badut", "M", "P", ""], ["Risa Binti Masduki", "Candi Badut", "M", "P", ""], ["Syahputra", "Candi Badut", "M", "L", ""], ["Valdy Firdaus", "Candi Badut", "M", "L", ""], ["B. Nurul Indra", "Dinoyo", "I", "P", ""], ["Akbar Gunawan", "Dinoyo", "M", "L", ""], ["Azka Kos", "Dinoyo", "M", "L", ""], ["Dito Kos", "Dinoyo", "M", "L", ""], ["Ella", "Dinoyo", "M", "P", ""], ["Erwin", "Dinoyo", "M", "L", ""], ["Farel Furqon", "Dinoyo", "M", "L", "Tugasan"], ["Fifi", "Dinoyo", "M", "P", ""], ["Friska", "Dinoyo", "M", "P", ""], ["Galang", "Dinoyo", "M", "L", ""], ["Iftah", "Dinoyo", "M", "P", ""], ["Indri", "Dinoyo", "M", "P", ""], ["Irul Kos", "Dinoyo", "M", "L", ""], ["Kenya", "Dinoyo", "M", "P", ""], ["Maulina", "Dinoyo", "M", "P", ""], ["Ningrum", "Dinoyo", "M", "P", ""], ["Nisha", "Dinoyo", "M", "P", ""], ["Putri Jurcil", "Dinoyo", "M", "P", ""], ["Qonita Kos", "Dinoyo", "M", "P", ""], ["Rizki Kos", "Dinoyo", "M", "L", ""], ["Syarifah Mustafa", "Dinoyo", "M", "P", ""], ["Tasya", "Dinoyo", "M", "P", ""], ["Uyung", "Dinoyo", "M", "P", ""], ["Zaskia", "Dinoyo", "M", "P", ""], ["P. Ibnu Mas'Ud", "Gasek", "B", "L", ""], ["P. Miswadi", "Gasek", "B", "L", ""], ["Abdi Afnan Al Azar", "Gasek", "M", "L", "Tugasan"], ["Akbar ATL", "Gasek", "M", "L", ""], ["Alfi Kos", "Gasek", "M", "L", ""], ["Alfiansyah Kos", "Gasek", "M", "L", ""], ["Bagus Kos", "Gasek", "M", "L", ""], ["Fauzi Kos", "Gasek", "M", "L", ""], ["Juventino Kos", "Gasek", "M", "L", ""], ["Kisma Binti Dedi", "Gasek", "M", "P", ""], ["Podang Bin Nurhadi", "Gasek", "M", "L", "Kelompok"], ["Randi Brilian R", "Gasek", "M", "L", ""], ["Reyvaldy ATL", "Gasek", "M", "L", ""], ["Riko ATL", "Gasek", "M", "L", ""], ["Rizal Tri ATL", "Gasek", "M", "L", ""], ["Satriyo", "Gasek", "M", "L", ""], ["Yulfarida Binti Baron", "Gasek", "M", "P", ""], ["P. Abdurrohman Ppm", "Landungsari", "B", "L", ""], ["P. Achmad Charis", "Landungsari", "B", "L", ""], ["P. Fauzan Nur Aziz", "Landungsari", "B", "L", ""], ["P. Ubaid", "Landungsari", "B", "L", ""], ["B. Azalia Rohman", "Landungsari", "I", "P", ""], ["B. Imelda Fauzan", "Landungsari", "I", "P", ""], ["B. Kiki Yusuf", "Landungsari", "I", "P", ""], ["Fauzan Yusril Elpridest", "Landungsari", "M", "L", "Tugasan"], ["Kurniawan Lubis", "Landungsari", "M", "L", ""]];
+const MK='mub-sedesa-manual';
+let man=[];try{man=JSON.parse(localStorage.getItem(MK))||[]}catch(e){}
+let D=[];
+function merge(){D=D0.concat(man.map(m=>[m[0],m[1],m[2],m[3],'Manual'])).map((r,i)=>r).sort((a,b)=>0);
+ const ord=[...new Set(D0.map(r=>r[1]))],ko={B:0,I:1,M:2};
+ D=D0.slice();man.forEach(m=>{const x=[m[0],m[1],m[2],m[3],'Manual'];let j=D.length;for(let k=D.length-1;k>=0;k--){if(D[k][1]===x[1]&&ko[D[k][2]]<=ko[x[2]]){j=k+1;break}if(D[k][1]===x[1])j=k}D.splice(j,0,x)})}
+merge();
+const KAT={B:'Bapak-bapak',I:'Ibu-ibu',M:'Muda-mudi'};
+const KEY='mub-sedesa-centang';
+let ck={};try{ck=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let kel='Semua',q='';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const groups=[...new Set(D0.map(r=>r[1]))];
+const $=i=>document.getElementById(i);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(ck))}catch(e){}}
+function stats(){const c=D.filter(r=>ck[r[0]+'|'+r[1]]).length;$('sT').textContent=D.length;$('sC').textContent=c;$('sB').textContent=D.length-c;$('pb').style.width=(c/D.length*100)+'%'}
+function filt(){$('f').innerHTML=['Semua',...groups].map(g=>`<button aria-pressed="${g===kel}" data-k="${esc(g)}">${esc(g)} ${g==='Semua'?D.length:D.filter(r=>r[1]===g).length}</button>`).join('')}
+function draw(){
+ const ql=q.toLowerCase();let n=0,h='';
+ groups.forEach(g=>{
+  if(kel!=='Semua'&&kel!==g)return;
+  const all=D.map((r,i)=>[r,i]).filter(([r])=>r[1]===g);
+  const rs=all.filter(([r])=>r[0].toLowerCase().includes(ql));
+  if(!rs.length)return;
+  const L=all.filter(([r])=>r[3]==='L').length;
+  h+=`<section class="kel"><div class="kh"><h2>${esc(g)}</h2><span>${all.length} orang · L ${L} · P ${all.length-L}</span></div>`;
+  let cur='';
+  rs.forEach(([r,i])=>{n++;
+   if(r[2]!==cur){cur=r[2];h+=`<div class="sub">${KAT[cur]}</div>`}
+   const id=r[0]+'|'+r[1];
+   h+=`<label class="r"><span class="no">${i+1}</span><i class="dot ${r[3]}"></i><span class="nm">${esc(r[0])}${r[4]?r[4].split(' ').map(t=>`<span class="tg${t==='Manual'?' m':''}">${esc(t)}</span>`).join(''):''}</span><input type="checkbox" data-id="${esc(id)}" ${ck[id]?'checked':''} aria-label="Centang ${esc(r[0])}">${r[4]==='Manual'?`<button type="button" class="del" data-del="${esc(id)}" aria-label="Hapus ${esc(r[0])}">×</button>`:''}</label>`});
+  h+='</section>'});
+ $('list').innerHTML=n?h:'<div class="empty">Tidak ada nama yang cocok.</div>';
+}
+$('f').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;kel=b.dataset.k;filt();draw()});
+$('q').addEventListener('input',e=>{q=e.target.value;draw()});
+$('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;if(e.target.checked)ck[id]=1;else delete ck[id];save();stats()});
+function copy(y){const t=groups.map(g=>{const r=D.filter(x=>x[1]===g&&!!ck[x[0]+'|'+x[1]]===y);return r.length?`*${g}* (${r.length})\n`+r.map((x,i)=>`${i+1}. ${x[0]}${x[4]==='Manual'?' (tambahan manual)':''}`).join('\n'):''}).filter(Boolean).join('\n\n');
+ const head=(y?'Validasi Mubalegh Sedesa: sudah valid':'Validasi Mubalegh Sedesa: belum valid / perlu dicek')+'\n\n';
+ navigator.clipboard.writeText(head+(t||'(kosong)')).then(()=>$('msg').textContent='Daftar disalin, tinggal tempel di WhatsApp.',()=>$('msg').textContent='Gagal menyalin di perangkat ini.')}
+$('cpY').addEventListener('click',()=>copy(true));$('cpN').addEventListener('click',()=>copy(false));
+let arm=0;$('rs').addEventListener('click',()=>{if(!arm){arm=1;$('rs').textContent='Yakin? Ketuk lagi';setTimeout(()=>{arm=0;$('rs').textContent='Hapus semua centang'},3000);return}
+ arm=0;ck={};save();draw();stats();$('rs').textContent='Hapus semua centang';$('msg').textContent='Semua centang dihapus.'});
+$('aK').innerHTML=groups.map(g=>`<option>${esc(g)}</option>`).join('');
+function saveM(){try{localStorage.setItem(MK,JSON.stringify(man))}catch(e){}}
+function redo(){merge();filt();draw();stats()}
+$('fa').addEventListener('submit',e=>{e.preventDefault();const n=$('aN').value.trim().replace(/\s+/g,' ');if(!n)return;const k=$('aK').value;
+ if(D.some(r=>r[0].toLowerCase()===n.toLowerCase()&&r[1]===k)){$('msg').textContent=n+' sudah ada di '+k+'.';return}
+ man.push([n,k,$('aT').value,$('aG').value]);saveM();ck[n+'|'+k]=1;save();$('aN').value='';redo();$('msg').textContent=n+' ditambahkan ke '+k+'.'});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;e.preventDefault();const id=b.dataset.del;man=man.filter(m=>m[0]+'|'+m[1]!==id);delete ck[id];save();saveM();redo();$('msg').textContent='Nama tambahan dihapus.'});
+filt();draw();stats();
+}
+</script></body></html>

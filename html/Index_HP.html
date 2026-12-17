@@ -921,6 +921,17 @@ var HP = (function () {
       if (my !== nomorMuat) return;
       sesi = res = res || {};
       var terpusat = res.jenis === 'Terpusat';
+      // Waktu tersimpan di luar Pagi/Sore/Malam (mis. "Maghrib" dari link operator) ditambahkan ke pilihan.
+      var jamUnik = [];
+      (res.sesi || []).concat(res.adminSesi || []).forEach(function (s) {
+        var j = String((s && s.jam) || '').trim();
+        if (!j || jamUnik.indexOf(j) !== -1) return;
+        jamUnik.push(j);
+        if (!Array.prototype.some.call($('pWaktu').options, function (o) { return o.value === j; })) {
+          var o = document.createElement('option'); o.value = j; o.textContent = j; $('pWaktu').appendChild(o);
+        }
+      });
+      if (!jam && jamUnik.length === 1) { $('pWaktu').value = jamUnik[0]; return muatPresensi(); }
       var lain = (res.sesi || []).map(function (s) { return '<b>' + esc(s.jam || '-') + '</b>' + (s.tempat ? ' · ' + esc(s.tempat) : '') + ' (' + s.jumlah + ')'; });
       if (!jam) {
         info((terpusat ? 'Acara <b>Terpusat</b>. ' : 'Acara <b>Per Kelompok</b>. ') +
@@ -1137,19 +1148,19 @@ var HP = (function () {
     h += '<table style="width:100%;border-collapse:separate;border-spacing:5px 0;font-family:Arial;table-layout:fixed"><tr>' +
       kotak('KEHADIRAN', pT == null ? '–' : pT + '%', warnaP(pT)) + kotak('HADIR', t.hadir || 0, '#2e9e5b') + kotak('IJIN / SAKIT', (t.ijin || 0) + (t.sakit || 0), '#b7791f') +
       kotak('ALPHA', t.alpha || 0, '#d64545') + kotak('TOTAL INFAQ', rpStr((t.infaq1 || 0) + (t.infaq2 || 0)), '#8a6a3c') + '</tr></table><div style="height:10px"></div>';
-    h += '<table style="width:100%;border-collapse:collapse;font-family:Arial"><tr>' + th('No', '24px') + th(esc(I.dim)) + th('%', '42px') + th('Hadir', '44px') + th('Ijin/Sakit', '58px') + th('Alpha', '44px') + th('BG', '34px') + (infaqOk ? th('Infaq', '80px') : '') + '</tr>';
+    h += '<table style="width:100%;border-collapse:collapse;font-family:Arial"><tr>' + th('No', '24px') + th(esc(I.dim)) + th('%', '42px') + th('Hadir', '44px') + th('Ijin/Sakit', '58px') + th('Alpha', '44px') + (infaqOk ? th('Infaq', '80px') : '') + '</tr>';
     RK.rows.forEach(function (r, i) {
       var p = pctR(r), zebra = i % 2 ? '' : ';background:#f7fbfa';
       h += '<tr>' + td('<span style="color:#9aa6a3">' + (i + 1) + '</span>', zebra) + td('<b>' + esc(r.labels.join(' · ')) + '</b>', zebra) +
-        td('<b style="color:' + warnaP(p) + '">' + (p == null ? '–' : p + '%') + '</b>', zebra) + td(r.hadir, zebra) + td((r.ijin || 0) + (r.sakit || 0), zebra) + td(r.alpha, zebra) + td(r.bukanGiliran || 0, zebra) +
+        td('<b style="color:' + warnaP(p) + '">' + (p == null ? '–' : p + '%') + '</b>', zebra) + td(r.hadir, zebra) + td((r.ijin || 0) + (r.sakit || 0), zebra) + td(r.alpha, zebra) +
         (infaqOk ? td('<span style="color:#8a6a3c">' + rpStr((r.infaq1 || 0) + (r.infaq2 || 0)) + '</span>', zebra) : '') + '</tr>';
     });
     h += '<tr>' + td('', ';background:#e1ecf2;border-top:2px solid #1d3e4f') + td('<b>TOTAL</b>', ';background:#e1ecf2;border-top:2px solid #1d3e4f') +
       td('<b style="color:' + warnaP(pT) + '">' + (pT == null ? '–' : pT + '%') + '</b>', ';background:#e1ecf2;border-top:2px solid #1d3e4f') +
-      ['hadir', 'ijinSakit', 'alpha', 'bukanGiliran'].map(function (k) { var v = k === 'ijinSakit' ? (t.ijin || 0) + (t.sakit || 0) : (t[k] || 0); return td('<b>' + v + '</b>', ';background:#e1ecf2;border-top:2px solid #1d3e4f'); }).join('') +
+      ['hadir', 'ijinSakit', 'alpha'].map(function (k) { var v = k === 'ijinSakit' ? (t.ijin || 0) + (t.sakit || 0) : (t[k] || 0); return td('<b>' + v + '</b>', ';background:#e1ecf2;border-top:2px solid #1d3e4f'); }).join('') +
       (infaqOk ? td('<b style="color:#8a6a3c">' + rpStr((t.infaq1 || 0) + (t.infaq2 || 0)) + '</b>', ';background:#e1ecf2;border-top:2px solid #1d3e4f') : '') + '</tr></table>';
     var w = new Date();
-    return h + '<div style="margin-top:8px;font-size:7.5pt;color:#6b7a78;font-family:Arial">Persentase = hadir ÷ (hadir + ijin + sakit + alpha); bukan giliran tidak dihitung. Hadir di salah satu sesi dalam sehari dihitung 1 hadir. Sambung Kelompok belum dihitung.</div>' +
+    return h + '<div style="margin-top:8px;font-size:7.5pt;color:#6b7a78;font-family:Arial">Persentase = hadir ÷ (hadir + ijin + sakit + alpha); bukan giliran tidak dimasukkan rekap. Hadir di salah satu sesi dalam sehari dihitung 1 hadir. Sambung Kelompok belum dihitung.</div>' +
       '<div style="margin-top:6px;font-size:7.5pt;color:#9aa6a3;font-family:Arial">Aplikasi Jamaah · Desa Candi Badut · dicetak ' + w.getDate() + ' ' + BULAN[w.getMonth()] + ' ' + w.getFullYear() + '</div>';
   }
   function pdfRekap() {
@@ -1381,6 +1392,11 @@ var HP = (function () {
     lukisDokumen(blok, ctx);
     return c;
   }
+  // "2026-12-10" -> "10 Des 2026" (dipakai untuk nama file PDF)
+  function tglPdf(v) {
+    var m = String(v == null ? '' : v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? Number(m[3]) + ' ' + ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(m[2]) - 1] + ' ' + m[1] : String(v == null ? '' : v);
+  }
   function pdfKartu(nama, blok) {
     bukaLembar('<div style="text-align:center;font-weight:800;color:var(--t2);margin:4px 0 10px">' + esc(nama) + '</div>' +
       '<div id="pdfLihat"></div><div id="pdfAksi"></div><div id="pdfHasil" class="info" style="text-align:center;margin-top:10px"><span class="muat"></span> Menggambar dokumen...</div>' +
@@ -1404,7 +1420,7 @@ var HP = (function () {
         (bisaBagi ? '<button class="btn btn-wa" type="button" id="pdfBagi"><i class="fa-solid fa-share-nodes"></i> Bagikan PDF</button>' : '') +
         '<a class="btn btn-g" style="text-align:center' + (bisaBagi ? '' : ';grid-column:1/-1') + '" href="' + url + '" download="' + esc(nama.replace(/[^\w\- ]+/g, '')) + '.jpg"><i class="fa-solid fa-image"></i> Unduh gambar</a></div>';
       if (bisaBagi) $('pdfBagi').onclick = function () {
-        var f = new File([dataKeBlob(berkas.pdf)], nama.replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-') + '.pdf', { type: 'application/pdf' });
+        var f = new File([dataKeBlob(berkas.pdf)], nama.replace(/[^\w\- ]+/g, '').replace(/\s+/g, ' ').trim() + '.pdf', { type: 'application/pdf' });
         navigator.share({ files: [f], title: nama }).catch(function () {});
       };
       kirimDrive();
@@ -1437,7 +1453,7 @@ var HP = (function () {
   // ---------- Isi dokumen per jenis ----------
   var WARNA_TK = { pusat: '#7b3fa0', daerah: '#c9a24a', desa: '#3a6e87', kelompok: '#e0679a', lain: '#9aa6a3' };
   function selMx(r) {
-    if (!r || !((r.hadir || 0) + (r.ijin || 0) + (r.sakit || 0) + (r.alpha || 0) + (r.bukanGiliran || 0))) return null;
+    if (!r || !((r.hadir || 0) + (r.ijin || 0) + (r.sakit || 0) + (r.alpha || 0))) return null; // Bukan Giliran tidak dimasukkan rekap
     var p = pctR(r), wajib = r.hadir + (r.ijin || 0) + (r.sakit || 0) + r.alpha;
     return { p: p == null ? '–' : p + '%', warna: warnaP(p), bg: p == null ? '#f4f6f6' : p >= 60 ? '#d7f0e1' : p >= 30 ? '#fbedc9' : '#f9d6d6', teks: r.hadir + '/' + wajib };
   }
@@ -1445,7 +1461,7 @@ var HP = (function () {
     var I = infoRekap(), t = RK.total || {}, pT = pctR(t), infaqOk = ['acara', 'kelompok'].indexOf(RK.dims[0]) !== -1;
     var lbl = function (v) { v = String(v == null ? '' : v).trim(); return v && v !== '-' ? v : '(belum diisi)'; };
     var nol = function () { return { hadir: 0, ijin: 0, sakit: 0, alpha: 0, bukanGiliran: 0 }; };
-    var tambah = function (a, r) { ['hadir', 'ijin', 'sakit', 'alpha', 'bukanGiliran'].forEach(function (k) { a[k] += Number(r[k]) || 0; }); return a; };
+    var tambah = function (a, r) { ['hadir', 'ijin', 'sakit', 'alpha'].forEach(function (k) { a[k] += Number(r[k]) || 0; }); return a; }; // Bukan Giliran tidak dimasukkan rekap
     var B = [{ t: 'kop', judul: 'Rekap Kehadiran', sub: (I.acara || 'Semua acara') + ' · ' + I.per + ' · per ' + I.dim.toLowerCase() },
       { t: 'besar', teks: pT == null ? '–' : pT + '%', warna: warnaP(pT), label: 'kehadiran' },
       { t: 'kpi', kolom: 4, items: [['Hadir', t.hadir || 0, '#2e9e5b'], ['Ijin/Sakit', (t.ijin || 0) + (t.sakit || 0), '#b7791f'], ['Alpha', t.alpha || 0, '#d64545'], ['Total orang', (t.hadir || 0) + (t.ijin || 0) + (t.sakit || 0) + (t.alpha || 0), '#2f5d73']]
@@ -1472,9 +1488,10 @@ var HP = (function () {
     return B;
   }
   function dokPresensi(D) {
+    D = tanpaBG(D);
     var pct = function (n) { return D.total ? Math.round(n / D.total * 100) : 0; };
     var B = [{ t: 'kop', judul: 'Histori Presensi', sub: D.acara + ' · ' + D.tgl + (D.jam ? ' · ' + D.jam : '') + (D.kel ? ' · ' + D.kel : '') },
-      { t: 'kpi', kolom: 4, items: GRUP_PRES.map(function (x) { return [x[1], D.g[x[0]].length + ' · ' + pct(D.g[x[0]].length) + '%', x[2]]; }) }];
+      { t: 'kpi', kolom: 3, items: GRUP_PRES.map(function (x) { return [x[1], D.g[x[0]].length + ' · ' + pct(D.g[x[0]].length) + '%', x[2]]; }) }];
     if (D.infaq1 || D.infaq2) B.push({ t: 'info', teks: 'Infaq', kanan: rpStr(D.infaq1 + D.infaq2) });
     GRUP_PRES.forEach(function (x) {
       var isi = D.g[x[0]]; if (!isi.length) return;
@@ -1565,11 +1582,11 @@ var HP = (function () {
   function rdPdf() {
     var L = RK.det.list || [], g = { H: [], I: [], A: [], BG: [] };
     L.forEach(function (x) { g[x.st].push(x); });
-    var n = L.length || 1, pc = function (k) { return Math.round(g[k].length / n * 100); };
+    // Bukan Giliran tidak dimasukkan ke rekap cetak.
+    var n = (g.H.length + g.I.length + g.A.length) || 1, pc = function (k) { return Math.round(g[k].length / n * 100); };
     var B = [{ t: 'kop', judul: 'Daftar Kehadiran', sub: RK.det.judul + ' · ' + RK.det.per + (RK.f ? ' · hanya ' + ({ H: 'Hadir', I: 'Ijin', A: 'Alpha', BG: 'Bukan Giliran' })[RK.f] : '') },
-      { t: 'kpi', kolom: g.BG.length ? 4 : 3, items: [['Hadir', g.H.length + ' · ' + pc('H') + '%', '#2e9e5b'], ['Ijin', g.I.length + ' · ' + pc('I') + '%', '#b7791f'], ['Alpha', g.A.length + ' · ' + pc('A') + '%', '#d64545']]
-        .concat(g.BG.length ? [['Bukan Giliran', g.BG.length, '#6b7a78']] : []) }];
-    [['H', 'Hadir', '#2e9e5b'], ['I', 'Ijin', '#b7791f'], ['A', 'Alpha', '#d64545'], ['BG', 'Bukan Giliran', '#6b7a78']].forEach(function (k) {
+      { t: 'kpi', kolom: 3, items: [['Hadir', g.H.length + ' · ' + pc('H') + '%', '#2e9e5b'], ['Ijin', g.I.length + ' · ' + pc('I') + '%', '#b7791f'], ['Alpha', g.A.length + ' · ' + pc('A') + '%', '#d64545']] }];
+    [['H', 'Hadir', '#2e9e5b'], ['I', 'Ijin', '#b7791f'], ['A', 'Alpha', '#d64545']].forEach(function (k) {
       var isi = g[k[0]]; if (!isi.length || (RK.f && RK.f !== k[0])) return;
       B.push({ t: 'grup', teks: k[1] + ' · ' + isi.length + ' orang', warna: k[2] });
       for (var i = 0; i < isi.length; i += 40) B.push({ t: 'daftar', items: isi.slice(i, i + 40).map(function (x, j) {
@@ -2528,7 +2545,9 @@ var HP = (function () {
 
 
   // ---------- Cetak & bagikan hasil presensi (histori) ----------
-  var GRUP_PRES = [['H', 'Hadir', '#11683e', '#e7f6ee'], ['I', 'Ijin', '#a86b00', '#fff6e5'], ['BG', 'Bukan Giliran', '#2f5fa8', '#eaf1fb'], ['A', 'Alpha', '#b42318', '#fdecec']];
+  // Bukan Giliran tidak dimasukkan ke rekap cetak (GRUP_PRES hanya dipakai untuk cetak).
+  var GRUP_PRES = [['H', 'Hadir', '#11683e', '#e7f6ee'], ['I', 'Ijin', '#a86b00', '#fff6e5'], ['A', 'Alpha', '#b42318', '#fdecec']];
+  function tanpaBG(D) { var x = {}; Object.keys(D).forEach(function (k) { x[k] = D[k]; }); x.total = D.total - D.g.BG.length; return x; }
   function dataHasilPresensi() {
     if (!P.length || !$('pAcara').value) { toast('Pilih acara, tanggal & waktu dulu.'); return null; }
     var g = { H: [], I: [], BG: [], A: [] }, belum = 0;
@@ -2540,11 +2559,12 @@ var HP = (function () {
       kel: $('pKel').value, infaq1: angkaRp($('pInfaq1')), infaq2: angkaRp($('pInfaq2')) };
   }
   function htmlPdfPresensi(D) {
+    D = tanpaBG(D);
     var pct = function (n) { return D.total ? Math.round(n / D.total * 100) : 0; };
     var h = kopPdf('Histori Presensi', D.acara + ' · ' + D.tgl + (D.jam ? ' · ' + D.jam : '') + (D.kel ? ' · Kelompok ' + D.kel : '') + ' · ' + D.total + ' jamaah');
     h += '<table style="width:100%;border-collapse:separate;border-spacing:5px 0;font-family:Arial;table-layout:fixed"><tr>' + GRUP_PRES.map(function (x) {
       var n = D.g[x[0]].length;
-      return '<td style="width:25%;border:1px solid #e2e9ee;border-left:4px solid ' + x[2] + ';padding:5px 8px"><div style="font-size:7.5pt;font-weight:bold;color:#6b7a78">' + x[1].toUpperCase() + '</div>' +
+      return '<td style="width:33%;border:1px solid #e2e9ee;border-left:4px solid ' + x[2] + ';padding:5px 8px"><div style="font-size:7.5pt;font-weight:bold;color:#6b7a78">' + x[1].toUpperCase() + '</div>' +
         '<div style="font-size:16pt;font-weight:bold;color:' + x[2] + '">' + n + '</div><div style="font-size:7.5pt;color:#6b7a78">' + pct(n) + '%</div></td>';
     }).join('') + '</tr></table>';
     h += '<div style="font-family:Arial;font-size:8.5pt;color:#41514f;margin:8px 5px">Infaq 1: <b style="color:#8a6a3c">' + rpStr(D.infaq1) + '</b> &nbsp;·&nbsp; Infaq 2: <b style="color:#8a6a3c">' + rpStr(D.infaq2) +
@@ -2570,7 +2590,7 @@ var HP = (function () {
   }
   function pdfPresensi() {
     var D = dataHasilPresensi(); if (!D) return;
-    pdfKartu('Histori Presensi ' + D.acara + ' ' + $('pTanggal').value + (D.jam ? ' ' + D.jam : ''), dokPresensi(D));
+    pdfKartu(D.acara + ' ' + tglPdf($('pTanggal').value) + (D.jam ? ' ' + D.jam : ''), dokPresensi(D));
   }
   function waPresensi() {
     var D = dataHasilPresensi(); if (!D) return;
@@ -3215,7 +3235,7 @@ var HPH = (function () {
         .rk-kop .k3{font-size:13px;color:#41514f;margin-top:5px;max-width:560px;line-height:1.45}.rk-kop .k3 b{color:#1d3e4f}\
         .rk-kop .pc{text-align:right}.rk-kop .pc b{display:block;font-family:Georgia,serif;font-size:44px;line-height:1}.rk-kop .pc span{font-size:11px;color:#6b7a78;font-weight:800;letter-spacing:1.5px}\
         .rk-garis{height:2px;background:linear-gradient(90deg,#d8bb8c,#f3e3c6,#d8bb8c);margin-bottom:14px}\
-        .rk-kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:8px}\
+        .rk-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:8px}\
         .rk-kpi div{border:1px solid #e2e9ee;border-left:5px solid var(--c);border-radius:10px;padding:9px 12px}\
         .rk-kpi span{display:block;font-size:10.5px;font-weight:800;letter-spacing:1px;color:#6b7a78;text-transform:uppercase}\
         .rk-kpi b{display:block;font-size:24px;color:var(--c);line-height:1.2;margin-top:2px}\
@@ -3302,7 +3322,7 @@ var HPH = (function () {
     var kel = $('hhKel').value;
     var semua = (data.rows || []).filter(function (r) { return !kel || r.kelompok === kel; });
     function nol() { return { hadir: 0, ijin: 0, alpha: 0, bukanGiliran: 0 }; }
-    function tambah(t, r) { if (r.status === 'Hadir') t.hadir++; else if (r.status === 'Ijin') t.ijin++; else if (r.status === 'Alpha') t.alpha++; else if (r.status === 'Bukan Giliran') t.bukanGiliran++; }
+    function tambah(t, r) { if (r.status === 'Hadir') t.hadir++; else if (r.status === 'Ijin') t.ijin++; else if (r.status === 'Alpha') t.alpha++; } // Bukan Giliran tidak dimasukkan rekap
     function ps(t) { var n = t.hadir + t.ijin + t.alpha; return n ? Math.round(t.hadir / n * 100) : null; }
     function warnaP(p) { return p == null ? '#7d8a88' : p >= 60 ? '#1f8a4c' : p >= 30 ? '#b7791f' : '#c53030'; }
     var urut = [], per = {}, tot = { L: nol(), P: nol(), T: nol() };
@@ -3313,10 +3333,10 @@ var HPH = (function () {
     });
     urut.sort(function (a, b) { return a.localeCompare(b, 'id', { numeric: true }); });
     function sel(t, besar) {
-      if (!(t.hadir + t.ijin + t.alpha + t.bukanGiliran)) return '<td class="mx-k"><span class="mx-kosong">—</span></td>';
+      if (!(t.hadir + t.ijin + t.alpha)) return '<td class="mx-k"><span class="mx-kosong">—</span></td>';
       var p = ps(t), k = p == null ? '' : p >= 60 ? 'baik' : p >= 30 ? 'cukup' : 'kurang';
       return '<td class="mx-k ' + k + (besar ? ' besar' : '') + '"><b style="color:' + warnaP(p) + '">' + (p == null ? '–' : p + '%') + '</b>' +
-        '<i>H ' + t.hadir + ' · I ' + t.ijin + ' · A ' + t.alpha + (t.bukanGiliran ? ' · BG ' + t.bukanGiliran : '') + '</i></td>';
+        '<i>H ' + t.hadir + ' · I ' + t.ijin + ' · A ' + t.alpha + '</i></td>';
     }
     var pT = ps(tot.T), infaq = (data.infaq1 || 0) + (data.infaq2 || 0), sesi = (data.sesi || []).map(function (s) { return s.jam; }).join(', ');
     var h = '<div class="rk"><div class="rk-kop"><div><div class="k1">DESA CANDI BADUT &nbsp;·&nbsp; DAERAH MALANG KOTA</div><div class="k2">Rekap Kehadiran &amp; Infaq</div>' +
@@ -3324,13 +3344,13 @@ var HPH = (function () {
       (sesi ? ' &nbsp;·&nbsp; <b>Sesi:</b> ' + esc(sesi) : '') + (kel ? ' &nbsp;·&nbsp; <b>Kelompok:</b> ' + esc(kel) : '') + '</div></div>' +
       '<div class="pc"><b style="color:' + warnaP(pT) + '">' + (pT == null ? '–' : pT + '%') + '</b><span>KEHADIRAN</span></div></div><div class="rk-garis"></div>';
     h += '<div class="rk-kpi"><div style="--c:#2e9e5b"><span>Hadir</span><b>' + tot.T.hadir + '</b></div><div style="--c:#b7791f"><span>Ijin / Sakit</span><b>' + tot.T.ijin + '</b></div>' +
-      '<div style="--c:#d64545"><span>Alpha</span><b>' + tot.T.alpha + '</b></div><div style="--c:#7d8a88"><span>Bukan Giliran</span><b>' + tot.T.bukanGiliran + '</b></div>' +
+      '<div style="--c:#d64545"><span>Alpha</span><b>' + tot.T.alpha + '</b></div>' +
       '<div style="--c:#8a6a3c"><span>Total Infaq</span><b>' + rp(infaq) + '</b></div></div>';
     h += '<table class="mx"><thead><tr><th class="l">Kelompok</th><th>Laki-laki</th><th>Perempuan</th><th class="tt">Total</th></tr></thead><tbody>';
     urut.forEach(function (k) { var b = per[k]; h += '<tr><td class="mx-n">' + esc(k) + '</td>' + sel(b.L) + sel(b.P) + sel(b.T, true) + '</tr>'; });
     if (urut.length > 1) h += '<tr class="mx-tot"><td class="mx-n">TOTAL</td>' + sel(tot.L) + sel(tot.P) + sel(tot.T, true) + '</tr>';
-    h += '</tbody></table><div class="mx-leg"><span><i class="baik"></i>≥ 60% baik</span><span><i class="cukup"></i>30–59% cukup</span><span><i class="kurang"></i>&lt; 30% perlu perhatian</span><span class="hk">H = hadir · I = ijin/sakit · A = alpha · BG = bukan giliran</span></div>';
-    h += '<div class="rk-ket">Persentase = hadir ÷ (hadir + ijin + alpha); bukan giliran dan belum tercatat tidak dihitung. Semua sesi pada hari itu digabung: hadir di salah satu sesi dihitung 1 hadir.</div>';
+    h += '</tbody></table><div class="mx-leg"><span><i class="baik"></i>≥ 60% baik</span><span><i class="cukup"></i>30–59% cukup</span><span><i class="kurang"></i>&lt; 30% perlu perhatian</span><span class="hk">H = hadir · I = ijin/sakit · A = alpha</span></div>';
+    h += '<div class="rk-ket">Persentase = hadir ÷ (hadir + ijin + alpha); bukan giliran dan belum tercatat tidak dimasukkan rekap. Semua sesi pada hari itu digabung: hadir di salah satu sesi dihitung 1 hadir.</div>';
     return h + '<div class="rk-kaki"><span>Aplikasi Jamaah · Desa Candi Badut</span><span>Dicetak ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + '</span></div></div>';
   }
   function render() {
@@ -3355,10 +3375,14 @@ var HPH = (function () {
           '<span class="hh-kel">' + esc(r.kelompok) + '</span><span class="hh-st ' + (KODE[r.status] || 'Belum') + '">' + esc(r.status) + '</span></div>'; }).join('')
         : '<div class="ket">Tidak ada data pada filter ini.</div>') + '</div>';
   }
+  function tglPdf(v) {
+    var m = String(v == null ? '' : v).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? Number(m[3]) + ' ' + ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][Number(m[2]) - 1] + ' ' + m[1] : String(v == null ? '' : v);
+  }
   function cetak() {
     var html = htmlLaporan(); if (!html) return;
     var w = window.open('', '_blank'); if (!w) { alert('Pop-up diblokir. Izinkan pop-up, lalu coba lagi.'); return; }
-    w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rekap Kehadiran & Infaq - ' + esc(data.acara) + '</title>' +
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(('Rekap Kehadiran ' + data.acara + ' ' + tglPdf(data.tanggal)).replace(/[\\\/:*?"<>|#%]+/g, ' ')) + '</title>' +
       '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"><style>@page{size:A4 portrait;margin:11mm}body{margin:0}' +
       '*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;box-sizing:border-box}' + CSS_RH + '</style></head><body>' + html + '</body></html>');
     w.document.close(); w.focus(); setTimeout(function () { w.print(); }, 700);
@@ -3383,7 +3407,8 @@ var HPH = (function () {
   function barisDaftar() {
     var kel = $('hhKel').value;
     var urutSt = { 'Hadir': 0, 'Ijin': 1, 'Alpha': 2, 'Bukan Giliran': 3, 'Belum Tercatat': 4 };
-    return (data.rows || []).filter(function (r) { return (!kel || r.kelompok === kel) && (!filterSt || r.status === filterSt); })
+    // Bukan Giliran tidak dimasukkan ke rekap cetak.
+    return (data.rows || []).filter(function (r) { return r.status !== 'Bukan Giliran' && (!kel || r.kelompok === kel) && (!filterSt || r.status === filterSt); })
       .slice().sort(function (a, b) { return (urutSt[a.status] - urutSt[b.status]) || String(a.kelompok).localeCompare(String(b.kelompok), 'id', { numeric: true }) || a.nama.localeCompare(b.nama, 'id'); });
   }
   function lukisDaftar(ctx, rows, ukurSaja) {
@@ -3407,8 +3432,8 @@ var HPH = (function () {
     // Ringkasan angka
     var hit = { 'Hadir': 0, 'Ijin': 0, 'Alpha': 0, 'Bukan Giliran': 0, 'Belum Tercatat': 0 };
     rows.forEach(function (r) { if (r.status in hit) hit[r.status]++; });
-    var kartu = [['Hadir', hit['Hadir']], ['Ijin', hit['Ijin']], ['Alpha', hit['Alpha']], ['BG', hit['Bukan Giliran']]];
-    var kw = (W - 2 * x0 - 3 * 6) / 4;
+    var kartu = [['Hadir', hit['Hadir']], ['Ijin', hit['Ijin']], ['Alpha', hit['Alpha']]];
+    var kw = (W - 2 * x0 - 2 * 6) / 3;
     kartu.forEach(function (k, i) {
       var w = WARNA[k[0] === 'BG' ? 'Bukan Giliran' : k[0]], x = x0 + i * (kw + 6);
       kotak(x, y, kw, 40, 8, w[0]); teks(k[0].toUpperCase(), x + kw / 2, y + 14, 7.5, 800, w[1], 'center'); teks(String(k[1]), x + kw / 2, y + 33, 16, 800, w[1], 'center');
@@ -3485,7 +3510,7 @@ var HPH = (function () {
     var jpg = c.toDataURL('image/jpeg', 0.9);
     if (!/^data:image\/jpeg;base64,./.test(jpg)) { alert('HP menolak membuat gambar sebesar ini. Coba saring per kelompok.'); return; }
     var pdf = jpegKePdf(jpg, c.width, c.height);
-    var nama = ('Daftar Kehadiran - ' + data.acara + ' - ' + data.tanggal + ($('hhKel').value ? ' - ' + $('hhKel').value : '') + (filterSt ? ' - ' + filterSt : '')).replace(/[\\\/:*?"<>|]/g, '');
+    var nama = (data.acara + ' ' + tglPdf(data.tanggal) + ($('hhKel').value ? ' ' + $('hhKel').value : '') + (filterSt ? ' ' + filterSt : '')).replace(/[\\\/:*?"<>|]/g, '');
     pdfTerakhir = { url: pdf.url, nama: nama + '.pdf', blob: new Blob([pdf.bytes], { type: 'application/pdf' }) };
     var bisaBagi = false; try { bisaBagi = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File([pdfTerakhir.blob], pdfTerakhir.nama, { type: 'application/pdf' })] })); } catch (e) {}
     var isi = '<div style="text-align:center;font-weight:800;color:var(--t2);margin-bottom:8px">PDF versi HP siap</div>' +
