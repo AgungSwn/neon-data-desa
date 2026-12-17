@@ -204,7 +204,7 @@
 <script>
 (function () {
   var KODE = new URLSearchParams(location.search).get('k') || '', KODE_UMUM = '', TOK = '';
-  try { TOK = localStorage.getItem('valTok') || ''; if (!TOK && localStorage.getItem('tokenAdmin')) TOK = 'adm:' + localStorage.getItem('tokenAdmin'); } catch (e) {}
+  try { TOK = localStorage.getItem('valTok') || ''; } catch (e) {}  // admin pun tetap diminta password
   var KAT_LABEL = { 'bapak bapak': 'Bapak-Bapak', 'ibu ibu': 'Ibu-Ibu', 'muda mudi': 'Muda-Mudi', 'remaja': 'Remaja', 'pra remaja': 'Pra Remaja', 'cabe rawit': 'Cabe Rawit', 'paud': 'PAUD', 'baby': 'Baby' };
   var LIHAT = new URLSearchParams(location.search).get('lihat') === 'aktif';
   var data = [], filter = LIHAT ? 'daftar' : 'semua', kata = '', oleh = '', usulan = [], katOpsi = [], gTambah = '';
