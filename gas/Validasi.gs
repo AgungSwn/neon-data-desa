@@ -164,13 +164,64 @@ function _valKodeUmum_(buat) {
   if (!k && buat) { k = Utilities.getUuid().replace(/-/g, '').slice(0, 14); _valProps_().setProperty('VALIDASI_KODE_UMUM', k); }
   return k;
 }
+/* ---------- PASSWORD FORM VALIDASI (tanpa username) ----------
+ * Sidik (SHA-256) disimpan di properti VALIDASI_PW_SIDIK, bukan teks asli.
+ * Setelah benar, perangkat imam menyimpan token 30 hari. Admin yang sudah masuk tidak perlu password ini. */
+var VAL_TOK_HARI_ = 30;
+function _valSidikPw_(pw) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'validasi|' + String(pw), Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+function _valPakaiPw_() { return !!_valProps_().getProperty('VALIDASI_PW_SIDIK'); }
+function _valTokSah_(tok) {
+  tok = String(tok || '');
+  if (tok.indexOf('adm:') === 0) return _tokenAdminSah_(tok.slice(4));
+  if (!/^[a-f0-9]{20,64}$/i.test(tok)) return false;
+  var exp = Number(_valProps_().getProperty('valTok_' + tok) || 0);
+  if (!exp) return false;
+  if (exp < Date.now()) { _valProps_().deleteProperty('valTok_' + tok); return false; }
+  return true;
+}
+/** Cek link + password. Mengembalikan nama kelompok. */
+function _valAkses_(kode, tok) {
+  var kel = _valKelompokDariKode_(kode);
+  if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
+  if (_valPakaiPw_() && !_valTokSah_(tok)) throw new Error('PERLU_PASSWORD');
+  return kel;
+}
+/** Imam memasukkan password. kode = link umum atau link kelompok. */
+function masukValidasi(kode, pw) {
+  kode = String(kode || '').trim();
+  if (kode !== _valKodeUmum_(false) && !_valKelompokDariKode_(kode)) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
+  var c = CacheService.getScriptCache(), gagal = Number(c.get('VALPW_GAGAL') || 0);
+  if (gagal >= 10) throw new Error('Terlalu banyak percobaan salah. Coba lagi 15 menit lagi.');
+  var sidik = _valProps_().getProperty('VALIDASI_PW_SIDIK');
+  if (sidik && _valSidikPw_(pw) !== sidik) { c.put('VALPW_GAGAL', String(gagal + 1), 900); Utilities.sleep(800); throw new Error('Password salah.'); }
+  var props = _valProps_(), semua = props.getProperties(), kini = Date.now();
+  Object.keys(semua).forEach(function (k) { if (k.indexOf('valTok_') === 0 && Number(semua[k]) < kini) props.deleteProperty(k); });
+  var t = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  props.setProperty('valTok_' + t, String(kini + VAL_TOK_HARI_ * 864e5));
+  return t;
+}
+/** Admin mengganti password form validasi. Semua imam harus memasukkan password baru. */
+function gantiPasswordValidasi(token, pw) {
+  _valCekAdmin_(token);
+  pw = String(pw || '');
+  if (pw.length < 4) throw new Error('Password minimal 4 karakter.');
+  var props = _valProps_(), semua = props.getProperties();
+  props.setProperty('VALIDASI_PW_SIDIK', _valSidikPw_(pw));
+  Object.keys(semua).forEach(function (k) { if (k.indexOf('valTok_') === 0) props.deleteProperty(k); });
+  return 'Password form validasi diganti. Imam perlu memasukkan password baru.';
+}
+
 /** Dipanggil halaman imam saat dibuka. Link umum -> daftar kelompok untuk dipilih. */
-function cekKodeValidasi(kode) {
+function cekKodeValidasi(kode, tok) {
   kode = String(kode || '').trim();
   var umum = _valKodeUmum_(false);
-  if (!umum || kode !== umum) return { umum: false };
+  if (_valPakaiPw_() && !_valTokSah_(tok) && (kode === umum || _valKelompokDariKode_(kode))) return { umum: !!umum && kode === umum, perluPw: true };
+  if (!umum || kode !== umum) return { umum: false, sah: !!_valKelompokDariKode_(kode) };
   var semua = _valPastikanKode_();
-  return { umum: true, kelompok: _valDaftarKelompok_().map(function (k) { return { kelompok: k, kode: (semua[_valKunci_(k)] || {}).kode || '' }; }) };
+  return { umum: true, sah: true, kelompok: _valDaftarKelompok_().map(function (k) { return { kelompok: k, kode: (semua[_valKunci_(k)] || {}).kode || '' }; }) };
 }
 function gantiLinkUmumValidasi(token) {
   _valCekAdmin_(token);
@@ -201,8 +252,8 @@ function _valTerapkanSatu_(shJ, K, j, pilihan, ket) {
 function _valTampil_(j) {
   return !(j.status === 'Jeda' || j.status === 'Pindah') || (j.pilihan && !j.diterapkan);
 }
-function getValidasiKelompok(kode) {
-  var kel = _valKelompokDariKode_(kode);
+function getValidasiKelompok(kode, tok) {
+  var kel = _valAkses_(kode, tok);
   if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
   return { kelompok: kel, langsung: _valLangsung_(), daftar: _valJamaah_(kel).filter(_valTampil_).map(function (j) {
     return { id: j.id, nama: j.nama, kategori: j.kategori, gender: j.gender, tempat: j.tempat, tglLahir: j.tglLahir, umur: j.umur,
@@ -211,8 +262,8 @@ function getValidasiKelompok(kode) {
 }
 
 /** Simpan pilihan imam. pilihan: Aktif | Pasif | Jeda | Pindah | '' (batal). */
-function simpanValidasi(kode, kunci, pilihan, ket, oleh) {
-  var kel = _valKelompokDariKode_(kode);
+function simpanValidasi(kode, kunci, pilihan, ket, oleh, tok) {
+  var kel = _valAkses_(kode, tok);
   if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
   pilihan = String(pilihan || '').trim();
   if (pilihan && !VAL_KE_KEAKTIFAN_[pilihan]) throw new Error('Pilihan tidak dikenal.');
@@ -262,7 +313,7 @@ function getRekapValidasi(token) {
     if (!j.diterapkan && (j.pilihan !== j.status || (j.pilihan !== 'Aktif' && j.ket !== j.ketStatus)))
       p.menunggu.push({ kunci: j.id || ('n:' + j.nama + '|' + j.kelompok), nama: j.nama, kategori: j.kategori, dari: j.status, ke: j.pilihan, ket: j.ket, oleh: j.oleh, waktu: j.waktu, riwayat: j.riwayat });
   });
-  return { langsung: _valLangsung_(), kodeUmum: _valKodeUmum_(true), kelompok: urut.map(function (k) { return per[k]; }) };
+  return { langsung: _valLangsung_(), pakaiPw: _valPakaiPw_(), kodeUmum: _valKodeUmum_(true), kelompok: urut.map(function (k) { return per[k]; }) };
 }
 
 /** Terapkan usulan imam ke kolom Keaktifan. daftarKunci kosong = semua yang menunggu. */
@@ -345,15 +396,15 @@ function _usulTglIndo_(iso) {
 }
 
 /** Untuk halaman imam: daftar usulan kelompoknya + pilihan kategori. */
-function getUsulanJamaahKelompok(kode) {
-  var kel = _valKelompokDariKode_(kode);
+function getUsulanJamaahKelompok(kode, tok) {
+  var kel = _valAkses_(kode, tok);
   if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
   return { kategori: _usulKategori_(), usulan: _usulBaca_(kel).map(function (u) { delete u.baris; u.tglIndo = _usulTglIndo_(u.tglLahir); return u; }) };
 }
 
 /** Imam mengusulkan jamaah baru. d: {nama, panggilan, kategori, gender, status, tempat, tglLahir (yyyy-mm-dd), ket} */
-function usulkanJamaahBaru(kode, d, oleh) {
-  var kel = _valKelompokDariKode_(kode);
+function usulkanJamaahBaru(kode, d, oleh, tok) {
+  var kel = _valAkses_(kode, tok);
   if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
   d = d || {};
   var nama = String(d.nama || '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -378,8 +429,8 @@ function usulkanJamaahBaru(kode, d, oleh) {
 }
 
 /** Imam membatalkan usulannya sendiri (hanya yang masih menunggu). */
-function batalUsulanJamaah(kode, kodeU) {
-  var kel = _valKelompokDariKode_(kode);
+function batalUsulanJamaah(kode, kodeU, tok) {
+  var kel = _valAkses_(kode, tok);
   if (!kel) throw new Error('Link validasi tidak berlaku. Minta link terbaru ke admin desa.');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {

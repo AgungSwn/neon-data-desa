@@ -99,7 +99,9 @@
       '<div class="link">' + esc(lu) + '</div><div class="aksi">' +
       '<a class="btn wa" target="_blank" href="https://wa.me/?text=' + encodeURIComponent(pesanU) + '">Kirim WA</a>' +
       '<button data-salin="u">Salin link</button><a class="btn" target="_blank" href="' + esc(lu) + '">Buka</a>' +
-      '<button data-ganti="u" title="Link lama tidak bisa dipakai lagi">Ganti link</button></div></div><div class="grid">';
+      '<button data-ganti="u" title="Link lama tidak bisa dipakai lagi">Ganti link</button>' +
+      '<button data-gantipw="u" title="Imam harus memasukkan password baru">' + (r.pakaiPw ? 'Ganti password' : 'Pasang password') + '</button></div>' +
+      '<div class="angka" style="margin-top:6px">' + (r.pakaiPw ? '🔒 Form dilindungi password.' : 'Form belum memakai password.') + '</div></div><div class="grid">';
     r.kelompok.forEach(function (k, i) {
       tunggu += k.menunggu.length;
       var pr = k.total ? Math.round(k.sudah * 100 / k.total) : 0, l = link(k.kode);
@@ -157,6 +159,11 @@
     } else if (b.hasAttribute('data-ganti')) {
       if (!confirm('Ganti link validasi? Link lama tidak bisa dibuka lagi, jadi link baru perlu dikirim ulang ke imam. Pilihan yang sudah tersimpan tetap aman.')) return;
       google.script.run.withSuccessHandler(function () { toast('Link baru dibuat'); muat(); }).withFailureHandler(gagal).gantiLinkUmumValidasi(token);
+    } else if (b.hasAttribute('data-gantipw')) {
+      var pw = prompt('Password baru untuk form validasi (minimal 4 karakter).\nSemua imam perlu memasukkan password baru ini.');
+      if (pw == null) return; pw = pw.trim();
+      if (pw.length < 4) return toast('Password minimal 4 karakter');
+      google.script.run.withSuccessHandler(function (m) { toast(m); muat(); }).withFailureHandler(gagal).gantiPasswordValidasi(token, pw);
     } else if (b.id === 'pilihSemua') {
       var cb = document.querySelectorAll('.cb'), semua = Array.prototype.every.call(cb, function (x) { return x.checked; });
       Array.prototype.forEach.call(cb, function (x) { x.checked = !semua; });

@@ -147,6 +147,12 @@
     .dft tr{break-inside:avoid} .dft thead{display:table-header-group}
   }
   .pilihkel{padding:6px 0}
+  .gerbang{max-width:340px;margin:40px auto;background:#fff;border:1px solid var(--garis);border-top:5px solid var(--emas);border-radius:16px;padding:24px 20px;text-align:center}
+  .gerbang .gembok{font-size:38px}
+  .gerbang p{color:var(--redup);font-size:14px;margin:8px 0 14px}
+  .gerbang input{width:100%;box-sizing:border-box;font-size:20px;text-align:center;letter-spacing:4px;padding:12px;border:1px solid var(--garis);border-radius:12px;margin-bottom:10px;font-family:inherit}
+  .gerbang .salah{color:#b42318;font-size:13px;margin:-2px 0 10px}
+  .gerbang .tombol{width:100%}
   .pilihkel p{color:var(--redup);font-size:14px;margin:14px 2px 12px}
   .pilihkel button{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid var(--garis);border-left:5px solid var(--emas);border-radius:14px;padding:16px;margin-bottom:10px;font-size:17px;font-weight:800;color:var(--biru);text-align:left;font-family:inherit}
   .pilihkel button span{font-size:22px;color:var(--emas2)}
@@ -197,7 +203,8 @@
 </div></div>
 <script>
 (function () {
-  var KODE = new URLSearchParams(location.search).get('k') || '', KODE_UMUM = '';
+  var KODE = new URLSearchParams(location.search).get('k') || '', KODE_UMUM = '', TOK = '';
+  try { TOK = localStorage.getItem('valTok') || ''; if (!TOK && localStorage.getItem('tokenAdmin')) TOK = 'adm:' + localStorage.getItem('tokenAdmin'); } catch (e) {}
   var KAT_LABEL = { 'bapak bapak': 'Bapak-Bapak', 'ibu ibu': 'Ibu-Ibu', 'muda mudi': 'Muda-Mudi', 'remaja': 'Remaja', 'pra remaja': 'Pra Remaja', 'cabe rawit': 'Cabe Rawit', 'paud': 'PAUD', 'baby': 'Baby' };
   var LIHAT = new URLSearchParams(location.search).get('lihat') === 'aktif';
   var data = [], filter = LIHAT ? 'daftar' : 'semua', kata = '', oleh = '', usulan = [], katOpsi = [], gTambah = '';
@@ -294,8 +301,9 @@
       toast(pilihan ? j.nama + ': ' + pilihan + ' ✓' : 'Pilihan dibatalkan');
     }).withFailureHandler(function (e) {
       Object.keys(lama).forEach(function (k) { j[k] = lama[k]; }); gambar();
+      if (perluPw(e)) return;
       toast('Gagal menyimpan: ' + (e && e.message || e), true);
-    }).simpanValidasi(KODE, j.kunci, pilihan, ket, oleh);
+    }).simpanValidasi(KODE, j.kunci, pilihan, ket, oleh, TOK);
   }
 
   $('isi').addEventListener('click', function (e) {
@@ -333,7 +341,7 @@
   }
   function muatUsulan(cb) {
     google.script.run.withSuccessHandler(function (r) { usulan = r.usulan || []; katOpsi = r.kategori || []; if (cb) cb(); else gambar(); })
-      .withFailureHandler(function () {}).getUsulanJamaahKelompok(KODE);
+      .withFailureHandler(function () {}).getUsulanJamaahKelompok(KODE, TOK);
   }
   function bukaTambah() {
     if (!oleh) { mintaNama(); return; }
@@ -356,15 +364,15 @@
     var b = this; b.disabled = true; b.textContent = 'Mengirim...';
     google.script.run.withSuccessHandler(function (r) {
       $('modalTambah').className = 'modal form'; toast(r.nama + ' diusulkan ✓'); muatUsulan();
-    }).withFailureHandler(function (e) { b.disabled = false; b.textContent = 'Kirim usulan'; $('tGalat').textContent = String(e && e.message || e); })
-      .usulkanJamaahBaru(KODE, d, oleh);
+    }).withFailureHandler(function (e) { if (perluPw(e)) return; b.disabled = false; b.textContent = 'Kirim usulan'; $('tGalat').textContent = String(e && e.message || e); })
+      .usulkanJamaahBaru(KODE, d, oleh, TOK);
   };
   $('isi').addEventListener('click', function (e) {
     var b = e.target.closest('[data-batal]'); if (!b) return;
     if (!confirm('Batalkan usulan ini?')) return;
     b.disabled = true;
     google.script.run.withSuccessHandler(function () { toast('Usulan dibatalkan'); muatUsulan(); })
-      .withFailureHandler(function (e) { b.disabled = false; toast('Gagal: ' + (e && e.message || e), true); }).batalUsulanJamaah(KODE, b.getAttribute('data-batal'));
+      .withFailureHandler(function (e) { b.disabled = false; toast('Gagal: ' + (e && e.message || e), true); }).batalUsulanJamaah(KODE, b.getAttribute('data-batal'), TOK);
   });
   function mulai() {
   data = []; usulan = [];
@@ -378,8 +386,9 @@
     if (LIHAT) Array.prototype.forEach.call($('chip').children, function (x) { x.className = x.getAttribute('data-f') === 'daftar' ? 'on' : ''; });
     if (!oleh && !LIHAT) mintaNama();
   }).withFailureHandler(function (e) {
+    if (perluPw(e)) return;
     $('isi').innerHTML = '<div class="kosong">' + esc(e && e.message || e) + '</div>';
-  }).getValidasiKelompok(KODE);
+  }).getValidasiKelompok(KODE, TOK);
   }
   var daftarKel = [];
   function pilihKelompok() {
@@ -398,10 +407,58 @@
     Array.prototype.forEach.call($('chip').children, function (x) { x.className = x.getAttribute('data-f') === 'semua' ? 'on' : ''; });
     mulai();
   });
-  google.script.run.withSuccessHandler(function (r) {
-    if (r && r.umum) { KODE_UMUM = KODE; daftarKel = r.kelompok || []; pilihKelompok(); }
-    else mulai();
-  }).withFailureHandler(function () { mulai(); }).cekKodeValidasi(KODE);
+  function perluPw(e) {
+    if (String(e && e.message || e).indexOf('PERLU_PASSWORD') < 0) return false;
+    TOK = ''; try { localStorage.removeItem('valTok'); } catch (x) {}
+    layarPw(); return true;
+  }
+  function layarPw(galat) {
+    document.body.classList.add('memilih'); $('oleh').innerHTML = '';
+    $('judul').textContent = 'Validasi Jamaah'; document.title = 'Validasi Jamaah';
+    $('modalNama').className = 'modal'; $('modalTambah').className = 'modal form';
+    $('isi').innerHTML = '<form class="gerbang" id="fPw"><div class="gembok">🔒</div><p>Masukkan password untuk membuka form validasi.</p>' +
+      '<input id="inPw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Password">' +
+      (galat ? '<div class="salah">' + esc(galat) + '</div>' : '') +
+      '<button class="tombol" type="submit" id="okPw">Masuk</button></form>';
+    setTimeout(function () { var i = $('inPw'); if (i) i.focus(); }, 50);
+    $('fPw').onsubmit = function (ev) {
+      ev.preventDefault(); var pw = $('inPw').value; if (!pw) { $('inPw').focus(); return; }
+      $('okPw').disabled = true; $('okPw').textContent = 'Memeriksa...';
+      google.script.run.withSuccessHandler(function (t) {
+        TOK = t; try { localStorage.setItem('valTok', t); } catch (x) {}
+        document.body.classList.remove('memilih'); awal();
+      }).withFailureHandler(function (e) {
+        layarPw(String(e && e.message || e).replace(/^Error:\s*/, ''));
+      }).masukValidasi(KODE_AWAL, pw);
+    };
+  }
+  var KODE_AWAL = KODE;
+  function awal() {
+    google.script.run.withSuccessHandler(function (r) {
+      if (r && r.perluPw) { if (r.umum) KODE_UMUM = KODE_AWAL; layarPw(); return; }
+      if (r && r.umum) { KODE_UMUM = KODE_AWAL; daftarKel = r.kelompok || []; pilihKelompok(); }
+      else mulai();
+    }).withFailureHandler(function (e) { if (!perluPw(e)) mulai(); }).cekKodeValidasi(KODE_AWAL, TOK);
+  }
+  awal();
+  // Periksa berkala: bila link diganti admin atau password diubah, layar langsung ditutup.
+  function tutupLayar() {
+    data = []; usulan = []; document.body.classList.add('memilih'); $('oleh').innerHTML = '';
+    $('modalNama').className = 'modal'; $('modalTambah').className = 'modal form';
+    $('judul').textContent = 'Validasi Jamaah'; document.title = 'Validasi Jamaah';
+    $('isi').innerHTML = '<div class="kosong">Link validasi ini sudah tidak berlaku. Minta link terbaru ke admin desa.</div>';
+  }
+  var tutup = false;
+  function periksa() {
+    if (tutup || document.hidden || $('fPw')) return;
+    google.script.run.withSuccessHandler(function (r) {
+      if (!r) return;
+      if (r.perluPw) { TOK = ''; try { localStorage.removeItem('valTok'); } catch (x) {} layarPw(); return; }
+      if (!r.sah) { tutup = true; tutupLayar(); }
+    }).withFailureHandler(function () {}).cekKodeValidasi(KODE, TOK);
+  }
+  setInterval(periksa, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) periksa(); });
 })();
 </script>
 </body>
