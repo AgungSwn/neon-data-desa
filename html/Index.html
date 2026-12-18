@@ -993,8 +993,30 @@
                         <div class="col-md-6"><label class="form-label">Nasehat Akhir</label><input id="revNasehatAkhir" class="form-control"></div>
                         <div class="col-12"><label class="form-label">Keterangan</label><textarea id="revKeterangan" class="form-control" rows="2"></textarea></div>
                       </div>
+                      <div id="pkKotak" class="mt-3 p-3 rounded-3" style="display:none;border:1px solid #e9d5ff;background:#faf5ff">
+                        <div class="fw-bold mb-1" style="color:#7e22ce"><i class="fa-solid fa-users me-1"></i> Peserta acara</div>
+                        <div class="small text-muted mb-2">Jamaah yang dipilih otomatis muncul di Presensi Online untuk acara ini. Jamaah Pasif, Jeda, dan Pindah tidak ikut.</div>
+                        <select id="pkMode" class="form-select form-select-sm mb-2" onchange="pkUbahMode()">
+                          <option value="">Tidak diatur di sini (centang manual per jamaah)</option>
+                          <option value="semua">Semua jamaah aktif</option>
+                          <option value="kriteria">Pilih berdasarkan kelompok / kategori / gender / dapukan</option>
+                        </select>
+                        <div id="pkKriteria" style="display:none">
+                          <div class="small text-muted mb-2">Kosongkan satu bagian berarti semua. Contoh: centang kategori Bapak saja = semua Bapak di semua kelompok.</div>
+                          <div class="row g-2">
+                            <div class="col-md-6"><div class="small fw-semibold">Kelompok</div><div id="pkKelompok" class="checkbox-box" style="max-height:130px;overflow:auto"></div></div>
+                            <div class="col-md-6"><div class="small fw-semibold">Kategori</div><div id="pkKategori" class="checkbox-box" style="max-height:130px;overflow:auto"></div></div>
+                            <div class="col-md-6"><div class="small fw-semibold">Gender</div><div id="pkGender" class="checkbox-box"></div></div>
+                            <div class="col-md-6"><div class="small fw-semibold">Dapukan</div><div id="pkDapukan" class="checkbox-box" style="max-height:130px;overflow:auto"></div></div>
+                          </div>
+                        </div>
+                        <div id="pkHitungBaris" class="d-flex align-items-center gap-2 mt-2" style="display:none!important">
+                          <button type="button" class="btn btn-sm btn-outline-secondary" onclick="pkHitung()"><i class="fa-solid fa-calculator me-1"></i> Hitung peserta</button>
+                          <span id="pkHasil" class="small"></span>
+                        </div>
+                      </div>
                     </div>
-                    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-success" onclick="simpanRevisiJadwal()"><i class="fa-solid fa-floppy-disk me-1"></i>Simpan Revisi</button></div>
+                    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-success" id="btnSimpanRevisiJadwal" onclick="simpanRevisiJadwal()"><i class="fa-solid fa-floppy-disk me-1"></i>Simpan Revisi</button></div>
                   </div></div>
                 </div>
 
@@ -4712,8 +4734,59 @@
       ['revTanggal','revNamaAcara','revWaktu','revTempat','revMateri','revMC','revMubalegh','revPengisian','revNasehatAkhir','revKeterangan'].forEach(function(id){ set(id,''); });
       set('revisiJadwalRowIndex',''); set('revisiJadwalId','KHUSUS-' + Date.now());
       var j = document.getElementById('judulModalRevisiJadwal'); if (j) j.textContent = 'Tambah Acara Khusus';
+      pkSiapkan('', null);
       bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRevisiJadwal')).show();
       setTimeout(function(){ var el = document.getElementById('revTanggal'); if (el) el.focus(); }, 300);
+    }
+
+    // ===== Peserta acara khusus =====
+    function pkMaster() { try { return JSON.parse(localStorage.getItem('cacheMasterDataJamaah') || '{}') || {}; } catch (e) { return {}; } }
+    function pkIsiCentang(id, daftar, terpilih) {
+      var el = document.getElementById(id); if (!el) return;
+      var pilih = {}; (terpilih || []).forEach(function(x){ pilih[String(x).toLowerCase()] = 1; });
+      el.innerHTML = (daftar || []).map(function(x, i){
+        var v = escapeHtmlJadwal(x), cid = id + '_' + i;
+        return '<div class="form-check"><input class="form-check-input" type="checkbox" id="' + cid + '" value="' + v + '"' + (pilih[String(x).toLowerCase()] ? ' checked' : '') + ' onchange="pkKosongkanHasil()"><label class="form-check-label" for="' + cid + '">' + v + '</label></div>';
+      }).join('') || '<div class="small text-muted">Belum ada data master.</div>';
+    }
+    function pkAmbilCentang(id) { return Array.prototype.map.call(document.querySelectorAll('#' + id + ' input:checked'), function(x){ return x.value; }); }
+    function pkKosongkanHasil() { var h = document.getElementById('pkHasil'); if (h) h.textContent = ''; }
+    function pkUbahMode() {
+      var m = document.getElementById('pkMode').value;
+      document.getElementById('pkKriteria').style.display = m === 'kriteria' ? 'block' : 'none';
+      document.getElementById('pkHitungBaris').style.setProperty('display', m ? 'flex' : 'none', 'important');
+      pkKosongkanHasil();
+    }
+    function pkIsi(k) {
+      var M = pkMaster(); k = k || {};
+      pkIsiCentang('pkKelompok', M.kelompok, k.kelompok); pkIsiCentang('pkKategori', M.kategori, k.kategori);
+      pkIsiCentang('pkGender', ['Laki Laki', 'Perempuan'], k.gender); pkIsiCentang('pkDapukan', M.klasifikasi, k.dapukan);
+      document.getElementById('pkMode').value = k.mode || '';
+      pkUbahMode();
+    }
+    function pkSiapkan(idAcara, row) {
+      var kotak = document.getElementById('pkKotak'); if (!kotak) return;
+      var khusus = /^KHUSUS-/.test(String(idAcara || '')) || !row;
+      kotak.style.display = khusus ? 'block' : 'none';
+      var tb = document.getElementById('btnSimpanRevisiJadwal'); if (tb) tb.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i>' + (khusus ? 'Simpan' : 'Simpan Revisi');
+      if (!khusus) return;
+      pkIsi({ mode: row ? '' : 'kriteria' });
+      if (row && idAcara) {
+        document.getElementById('pkHasil').textContent = 'Memuat peserta...';
+        google.script.run.withSuccessHandler(function(k){ pkIsi(k || { mode: '' }); })
+          .withFailureHandler(function(){ pkKosongkanHasil(); }).getPesertaKhusus(idAcara);
+      }
+    }
+    function pkAmbil() {
+      var m = document.getElementById('pkMode'); if (!m || !m.value) return null;
+      return { mode: m.value, kelompok: pkAmbilCentang('pkKelompok'), kategori: pkAmbilCentang('pkKategori'), gender: pkAmbilCentang('pkGender'), dapukan: pkAmbilCentang('pkDapukan') };
+    }
+    function pkHitung() {
+      var k = pkAmbil(), h = document.getElementById('pkHasil'); if (!k) return;
+      h.textContent = 'Menghitung...';
+      google.script.run.withSuccessHandler(function(r){
+        h.innerHTML = '<b>' + r.jumlah + ' jamaah</b>' + (r.contoh.length ? ' <span class="text-muted">(' + escapeHtmlJadwal(r.contoh.join(', ')) + (r.jumlah > r.contoh.length ? ', ...' : '') + ')</span>' : '');
+      }).withFailureHandler(function(err){ h.textContent = 'Gagal: ' + (err && err.message ? err.message : err); }).hitungPesertaKhusus(k);
     }
 
     function hapusAcaraKhusus(index) {
@@ -4727,6 +4800,7 @@
     function editJadwal(index) {
       var row = globalJadwalData[Number(index)]; if (!row) return;
       var jdl = document.getElementById('judulModalRevisiJadwal'); if (jdl) jdl.textContent = adalahAcaraKhusus(row) ? 'Ubah Acara Khusus' : 'Revisi Jadwal Acara';
+      pkSiapkan(row.idAcara, row);
       var set = function(id,v){ document.getElementById(id).value = v == null ? '' : v; };
       set('revisiJadwalRowIndex',row.rowIndex || ''); set('revisiJadwalId',row.idAcara || '');
       set('revTanggal',row.tanggal); set('revNamaAcara',row.namaAcara); set('revWaktu',row.waktu); set('revTempat',row.tempat); set('revMateri',row.materi);
@@ -4747,10 +4821,25 @@
         pengisian1:document.getElementById('revPengisian').value,pengisian2:'',nasehatAkhir:document.getElementById('revNasehatAkhir').value,
         keterangan:document.getElementById('revKeterangan').value,acuan:khusus?'Acara Khusus':'Revisi Manual',modeData:'MANUAL'};
       data.petugas=[data.mc?'MC: '+data.mc:'',data.mubalegh?'Mubalegh: '+data.mubalegh:'',data.pengisian1?'Nasehat Pengisian: '+data.pengisian1:'',data.nasehatAkhir?'Nasehat Akhir: '+data.nasehatAkhir:''].filter(Boolean).join(' | ');
-      google.script.run.withSuccessHandler(function(){
+      var pk = khusus ? pkAmbil() : null;
+      if (pk && pk.mode === 'kriteria' && !pk.kelompok.length && !pk.kategori.length && !pk.gender.length && !pk.dapukan.length) { alert('Pilih minimal satu kriteria peserta, atau pilih "Semua jamaah aktif".'); return; }
+      var tombol = document.getElementById('btnSimpanRevisiJadwal'); if (tombol) tombol.disabled = true;
+      var selesai = function(pesan){
+        if (tombol) tombol.disabled = false;
         bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRevisiJadwal')).hide();
         loadListJadwal(); if (document.getElementById('subKalenderJadwal').style.display !== 'none') renderKotakKalender();
-      }).withFailureHandler(function(err){alert('Gagal menyimpan revisi: '+(err && err.message ? err.message : err));}).saveDataJadwal(data);
+        if (pesan) alert(pesan);
+      };
+      google.script.run.withSuccessHandler(function(){
+        if (!pk) return selesai('');
+        google.script.run.withSuccessHandler(function(h){
+          selesai('Acara tersimpan. Peserta "' + h.namaAcara + '": ' + h.jumlah + ' jamaah' + (h.ditambah || h.dilepas ? ' (' + h.ditambah + ' ditambah, ' + h.dilepas + ' dilepas)' : '') + '.');
+        }).withFailureHandler(function(err){
+          if (tombol) tombol.disabled = false;
+          loadListJadwal();
+          alert('Acara tersimpan, tetapi peserta gagal diatur: ' + (err && err.message ? err.message : err));
+        }).terapkanPesertaKhusus(data.idAcara, data.namaAcara, pk);
+      }).withFailureHandler(function(err){ if (tombol) tombol.disabled = false; alert('Gagal menyimpan revisi: '+(err && err.message ? err.message : err));}).saveDataJadwal(data);
     }
 
     function resetFormJadwal() {
@@ -10746,6 +10835,7 @@ document.addEventListener('change', function(e) {
       var set = function (id, v) { var el = document.getElementById(id); if (el) el.value = v == null ? '' : v; };
       set('revisiJadwalRowIndex', row.rowIndex || ''); set('revisiJadwalId', row.idAcara || '');
       var jdl = document.getElementById('judulModalRevisiJadwal'); if (jdl) jdl.textContent = /^KHUSUS-/.test(String(row.idAcara || '')) ? 'Ubah Acara Khusus' : 'Revisi Jadwal Acara';
+      if (typeof pkSiapkan === 'function') pkSiapkan(row.idAcara, row);
       set('revTanggal', row.tanggal); set('revNamaAcara', row.namaAcara); set('revWaktu', row.waktu); set('revTempat', row.tempat); set('revMateri', row.materi);
       set('revMC', row.mc); set('revMubalegh', row.mubalegh); set('revPengisian', row.pengisian1 || row.pengisian2); set('revNasehatAkhir', row.nasehatAkhir); set('revKeterangan', row.keterangan);
       bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRevisiJadwal')).show();
