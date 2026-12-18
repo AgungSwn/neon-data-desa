@@ -477,6 +477,10 @@ function saveDataJadwal(data) {
   } else {
     sheet.appendRow(rowData);
   }
+  // Acara khusus = satu tempat & satu waktu -> otomatis Terpusat (kecuali admin sudah mengatur jenisnya).
+  if (/^KHUSUS-/.test(String(rowData[0])) && sesiTeks_(rowData[2]) && !_jenisMap_()[sesiTeks_(rowData[2]).toLowerCase()]) {
+    try { setJenisAcara(rowData[2], SESI_TERPUSAT); } catch (e) {}
+  }
   return 'Berhasil';
 }
 
@@ -5781,12 +5785,15 @@ function simpanSusunanKepengurusan(data) {
 // =====================================================================
 function _bukaSesiJadwalRentang_(dari, sampai) {
   var hasil = { dibuka: [], sudahAda: [], dilewati: [] };
-  var linkLama = _linkBaca_();
+  var linkLama = _linkBaca_(), jenisMap = _jenisMap_();
   getJadwalList().forEach(function (j) {
     var tgl = String(j.tanggal || '').slice(0, 10);
     if (!tgl || tgl < dari || tgl > sampai) return;
     var label = j.namaAcara + ' · ' + tgl + (j.waktu ? ' · ' + j.waktu : '');
-    if (_jenisAcara_(j.namaAcara) !== SESI_TERPUSAT) { hasil.dilewati.push(label + ' (Per Kelompok)'); return; }
+    var jenis = jenisMap[sesiTeks_(j.namaAcara).toLowerCase()];
+    // Acara khusus yang jenisnya belum diatur dianggap Terpusat (satu tempat, satu waktu).
+    if (!jenis && /^KHUSUS-/.test(String(j.idAcara || ''))) jenis = SESI_TERPUSAT;
+    if (jenis !== SESI_TERPUSAT) { hasil.dilewati.push(label + ' (Per Kelompok)'); return; }
     var jam = sesiTeks_(normalisasiJamPresensi_(j.waktu));
     if (!jam) { hasil.dilewati.push(label + ' (waktu kosong)'); return; }
     if (!sesiTeks_(j.tempat)) { hasil.dilewati.push(label + ' (tempat kosong)'); return; }
