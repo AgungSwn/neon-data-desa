@@ -392,7 +392,8 @@ function getJamaahList() {
         tanggalLahir: tglLahir || '',
         klasifikasi: row[9] || '',
         acaraWajib: row[10] || '',
-        fotoUrl: row[11] || ''
+        fotoUrl: row[11] || '',
+        idJamaah: row[12] || ''
       });
     }
   }
