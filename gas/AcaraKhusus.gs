@@ -63,16 +63,21 @@ function _pkBaca_(krit) {
   function set(arr) { var o = {}; arr.forEach(function (x) { o[_paNorm_(x)] = 1; }); return o; }
   var sKel = set(krit.kelompok), sKat = set(krit.kategori), sDap = set(krit.dapukan);
   var sGen = {}; krit.gender.forEach(function (g) { sGen[_paNorm_(g).charAt(0)] = 1; });
+  var adaKrit = !!(krit.kelompok.length || krit.kategori.length || krit.gender.length || krit.dapukan.length);
   var cocok = [];
   for (var i = 0; i < n; i++) {
     var nama = String(v[i][0] || '').trim(), ok = !!nama;
     if (ok && aktif && _tidakAktif_(aktif[i][0])) ok = false;
-    if (ok && krit.mode === 'personal') ok = !!sOrang[_pkKunciOrang_(ids && ids[i][0], nama)];
+    var diOrang = !!sOrang[_pkKunciOrang_(ids && ids[i][0], nama)];
+    if (ok && krit.mode === 'personal') ok = diOrang;
     else if (ok && krit.mode !== 'semua') {
-      if (krit.kelompok.length && !sKel[_paNorm_(v[i][2])]) ok = false;
-      if (ok && krit.kategori.length && !_paPecah_(v[i][3]).some(function (x) { return sKat[_paNorm_(x)]; })) ok = false;
-      if (ok && krit.gender.length && !sGen[_paNorm_(v[i][4]).charAt(0)]) ok = false;
-      if (ok && krit.dapukan.length && !_paPecah_(dap[i][0]).some(function (x) { return sDap[_paNorm_(x)]; })) ok = false;
+      // Kriteria digabung dengan nama tambahan: ikut bila cocok kriteria ATAU dicentang namanya.
+      var m = adaKrit;
+      if (m && krit.kelompok.length && !sKel[_paNorm_(v[i][2])]) m = false;
+      if (m && krit.kategori.length && !_paPecah_(v[i][3]).some(function (x) { return sKat[_paNorm_(x)]; })) m = false;
+      if (m && krit.gender.length && !sGen[_paNorm_(v[i][4]).charAt(0)]) m = false;
+      if (m && krit.dapukan.length && !_paPecah_(dap[i][0]).some(function (x) { return sDap[_paNorm_(x)]; })) m = false;
+      ok = m || diOrang;
     }
     cocok.push(ok);
   }
@@ -112,7 +117,7 @@ function terapkanPesertaKhusus(idAcara, namaAcara, krit) {
   _pkCekNama_(namaAcara);
   krit = _pkBersihkan_(krit);
   if (krit.mode === 'personal' && !krit.orang.length) throw new Error('Pilih minimal satu nama peserta.');
-  if (krit.mode === 'kriteria' && !krit.kelompok.length && !krit.kategori.length && !krit.gender.length && !krit.dapukan.length) {
+  if (krit.mode === 'kriteria' && !krit.kelompok.length && !krit.kategori.length && !krit.gender.length && !krit.dapukan.length && !krit.orang.length) {
     throw new Error('Pilih minimal satu kriteria peserta, atau pilih "Semua jamaah aktif".');
   }
   var lama = getPesertaKhusus(idAcara), namaLama = lama && lama.namaAcara && _paNorm_(lama.namaAcara) !== _paNorm_(namaAcara) ? lama.namaAcara : '';

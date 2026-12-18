@@ -999,10 +999,11 @@
                         <select id="pkMode" class="form-select form-select-sm mb-2" onchange="pkUbahMode()">
                           <option value="">Tidak diatur di sini (centang manual per jamaah)</option>
                           <option value="semua">Semua jamaah aktif</option>
-                          <option value="kriteria">Pilih berdasarkan kelompok / kategori / gender / dapukan</option>
+                          <option value="kriteria">Pilih berdasarkan kelompok / kategori / gender / dapukan (+ tambahan nama)</option>
                           <option value="personal">Pilih nama satu per satu</option>
                         </select>
                         <div id="pkPersonal" style="display:none">
+                          <div id="pkJudulOrang" class="small fw-semibold mt-2 mb-1" style="display:none">Tambahan nama di luar kriteria (opsional)</div>
                           <div class="d-flex gap-2 mb-2">
                             <input type="search" id="pkCari" class="form-control form-control-sm" placeholder="Cari nama, kelompok, atau kategori..." oninput="pkSaringOrang()">
                             <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="pkCentangTampil(true)">Centang yang tampil</button>
@@ -4764,8 +4765,11 @@
     function pkUbahMode() {
       var m = document.getElementById('pkMode').value;
       document.getElementById('pkKriteria').style.display = m === 'kriteria' ? 'block' : 'none';
-      document.getElementById('pkPersonal').style.display = m === 'personal' ? 'block' : 'none';
-      if (m === 'personal') pkMuatOrang();
+      var pkKr = document.getElementById('pkKriteria'), pkPs = document.getElementById('pkPersonal');
+      if (pkKr.nextElementSibling !== pkPs) pkKr.parentNode.insertBefore(pkPs, pkKr.nextSibling);   // nama tambahan tampil di bawah kriteria
+      pkPs.style.display = (m === 'personal' || m === 'kriteria') ? 'block' : 'none';
+      document.getElementById('pkJudulOrang').style.display = m === 'kriteria' ? 'block' : 'none';
+      if (m === 'personal' || m === 'kriteria') pkMuatOrang();
       document.getElementById('pkHitungBaris').style.setProperty('display', m ? 'flex' : 'none', 'important');
       pkKosongkanHasil();
     }
@@ -4865,7 +4869,7 @@
       data.petugas=[data.mc?'MC: '+data.mc:'',data.mubalegh?'Mubalegh: '+data.mubalegh:'',data.pengisian1?'Nasehat Pengisian: '+data.pengisian1:'',data.nasehatAkhir?'Nasehat Akhir: '+data.nasehatAkhir:''].filter(Boolean).join(' | ');
       var pk = khusus ? pkAmbil() : null;
       if (pk && pk.mode === 'personal' && !pk.orang.length) { alert('Pilih minimal satu nama peserta.'); return; }
-      if (pk && pk.mode === 'kriteria' && !pk.kelompok.length && !pk.kategori.length && !pk.gender.length && !pk.dapukan.length) { alert('Pilih minimal satu kriteria peserta, atau pilih "Semua jamaah aktif".'); return; }
+      if (pk && pk.mode === 'kriteria' && !pk.orang.length && !pk.kelompok.length && !pk.kategori.length && !pk.gender.length && !pk.dapukan.length) { alert('Pilih minimal satu kriteria peserta, atau pilih "Semua jamaah aktif".'); return; }
       var tombol = document.getElementById('btnSimpanRevisiJadwal'); if (tombol) tombol.disabled = true;
       var selesai = function(pesan){
         if (tombol) tombol.disabled = false;
