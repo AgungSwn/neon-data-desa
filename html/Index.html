@@ -1000,7 +1000,17 @@
                           <option value="">Tidak diatur di sini (centang manual per jamaah)</option>
                           <option value="semua">Semua jamaah aktif</option>
                           <option value="kriteria">Pilih berdasarkan kelompok / kategori / gender / dapukan</option>
+                          <option value="personal">Pilih nama satu per satu</option>
                         </select>
+                        <div id="pkPersonal" style="display:none">
+                          <div class="d-flex gap-2 mb-2">
+                            <input type="search" id="pkCari" class="form-control form-control-sm" placeholder="Cari nama, kelompok, atau kategori..." oninput="pkSaringOrang()">
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="pkCentangTampil(true)">Centang yang tampil</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="pkCentangTampil(false)">Lepas</button>
+                          </div>
+                          <div id="pkOrang" class="checkbox-box" style="max-height:240px;overflow:auto"><div class="small text-muted">Memuat daftar jamaah...</div></div>
+                          <div class="small mt-1"><b id="pkJmlOrang">0</b> nama dipilih</div>
+                        </div>
                         <div id="pkKriteria" style="display:none">
                           <div class="small text-muted mb-2">Kosongkan satu bagian berarti semua. Contoh: centang kategori Bapak saja = semua Bapak di semua kelompok.</div>
                           <div class="row g-2">
@@ -4754,6 +4764,8 @@
     function pkUbahMode() {
       var m = document.getElementById('pkMode').value;
       document.getElementById('pkKriteria').style.display = m === 'kriteria' ? 'block' : 'none';
+      document.getElementById('pkPersonal').style.display = m === 'personal' ? 'block' : 'none';
+      if (m === 'personal') pkMuatOrang();
       document.getElementById('pkHitungBaris').style.setProperty('display', m ? 'flex' : 'none', 'important');
       pkKosongkanHasil();
     }
@@ -4761,8 +4773,38 @@
       var M = pkMaster(); k = k || {};
       pkIsiCentang('pkKelompok', M.kelompok, k.kelompok); pkIsiCentang('pkKategori', M.kategori, k.kategori);
       pkIsiCentang('pkGender', ['Laki Laki', 'Perempuan'], k.gender); pkIsiCentang('pkDapukan', M.klasifikasi, k.dapukan);
+      pkTerpilih = {}; (k.orang || []).forEach(function(x){ pkTerpilih[x] = 1; });
+      var cari = document.getElementById('pkCari'); if (cari) cari.value = '';
       document.getElementById('pkMode').value = k.mode || '';
-      pkUbahMode();
+      pkUbahMode(); pkGambarOrang();
+    }
+    var pkOrangData = null, pkTerpilih = {};
+    function pkMuatOrang() {
+      if (pkOrangData) { pkGambarOrang(); return; }
+      google.script.run.withSuccessHandler(function(d){ pkOrangData = d || []; pkGambarOrang(); })
+        .withFailureHandler(function(err){ document.getElementById('pkOrang').innerHTML = '<div class="small text-danger">Gagal memuat: ' + escapeHtmlJadwal(err && err.message ? err.message : err) + '</div>'; })
+        .getDaftarJamaahPeserta();
+    }
+    function pkCocokCari(o, q) { return !q || (o.nama + ' ' + o.kelompok + ' ' + o.kategori).toLowerCase().indexOf(q) !== -1; }
+    function pkGambarOrang() {
+      var el = document.getElementById('pkOrang'); if (!el) return;
+      document.getElementById('pkJmlOrang').textContent = Object.keys(pkTerpilih).length;
+      if (!pkOrangData) return;
+      var q = (document.getElementById('pkCari').value || '').trim().toLowerCase();
+      var tampil = pkOrangData.filter(function(o){ return pkCocokCari(o, q); });
+      el.innerHTML = tampil.slice(0, 400).map(function(o, i){
+        var cid = 'pkO_' + i;
+        return '<div class="form-check"><input class="form-check-input" type="checkbox" id="' + cid + '" data-k="' + escapeHtmlJadwal(o.k) + '"' + (pkTerpilih[o.k] ? ' checked' : '') + ' onchange="pkPilihOrang(this)">' +
+          '<label class="form-check-label" for="' + cid + '">' + escapeHtmlJadwal(o.nama) + ' <span class="text-muted small">' + escapeHtmlJadwal([o.kelompok, o.kategori].filter(Boolean).join(' · ')) + '</span></label></div>';
+      }).join('') + (tampil.length > 400 ? '<div class="small text-muted">Ditampilkan 400 dari ' + tampil.length + '. Ketik di kotak cari untuk mempersempit.</div>' : '') || '<div class="small text-muted">Tidak ada nama yang cocok.</div>';
+    }
+    function pkSaringOrang() { pkGambarOrang(); }
+    function pkPilihOrang(cb) { var k = cb.getAttribute('data-k'); if (cb.checked) pkTerpilih[k] = 1; else delete pkTerpilih[k]; document.getElementById('pkJmlOrang').textContent = Object.keys(pkTerpilih).length; pkKosongkanHasil(); }
+    function pkCentangTampil(nyala) {
+      if (!pkOrangData) return;
+      var q = (document.getElementById('pkCari').value || '').trim().toLowerCase();
+      pkOrangData.forEach(function(o){ if (pkCocokCari(o, q)) { if (nyala) pkTerpilih[o.k] = 1; else delete pkTerpilih[o.k]; } });
+      pkGambarOrang(); pkKosongkanHasil();
     }
     function pkSiapkan(idAcara, row) {
       var kotak = document.getElementById('pkKotak'); if (!kotak) return;
@@ -4779,7 +4821,7 @@
     }
     function pkAmbil() {
       var m = document.getElementById('pkMode'); if (!m || !m.value) return null;
-      return { mode: m.value, kelompok: pkAmbilCentang('pkKelompok'), kategori: pkAmbilCentang('pkKategori'), gender: pkAmbilCentang('pkGender'), dapukan: pkAmbilCentang('pkDapukan') };
+      return { mode: m.value, kelompok: pkAmbilCentang('pkKelompok'), kategori: pkAmbilCentang('pkKategori'), gender: pkAmbilCentang('pkGender'), dapukan: pkAmbilCentang('pkDapukan'), orang: Object.keys(pkTerpilih) };
     }
     function pkHitung() {
       var k = pkAmbil(), h = document.getElementById('pkHasil'); if (!k) return;
@@ -4822,6 +4864,7 @@
         keterangan:document.getElementById('revKeterangan').value,acuan:khusus?'Acara Khusus':'Revisi Manual',modeData:'MANUAL'};
       data.petugas=[data.mc?'MC: '+data.mc:'',data.mubalegh?'Mubalegh: '+data.mubalegh:'',data.pengisian1?'Nasehat Pengisian: '+data.pengisian1:'',data.nasehatAkhir?'Nasehat Akhir: '+data.nasehatAkhir:''].filter(Boolean).join(' | ');
       var pk = khusus ? pkAmbil() : null;
+      if (pk && pk.mode === 'personal' && !pk.orang.length) { alert('Pilih minimal satu nama peserta.'); return; }
       if (pk && pk.mode === 'kriteria' && !pk.kelompok.length && !pk.kategori.length && !pk.gender.length && !pk.dapukan.length) { alert('Pilih minimal satu kriteria peserta, atau pilih "Semua jamaah aktif".'); return; }
       var tombol = document.getElementById('btnSimpanRevisiJadwal'); if (tombol) tombol.disabled = true;
       var selesai = function(pesan){
