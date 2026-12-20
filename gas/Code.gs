@@ -407,27 +407,36 @@ function getJamaahList() {
 }
 
 // Fungsi Menghapus Data Jamaah
-function hapusDataJamaah(nama) {
+// Menerima nama (versi HP) atau {rowIndex, nama} (versi PC).
+// Nomor baris hanya dipakai bila nama di baris itu cocok, supaya tidak salah hapus.
+function hapusDataJamaah(arg) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName('Jamaah');
   if (!sheet) throw new Error('Sheet Jamaah tidak ditemukan.');
 
-  var target = (nama || '').toString().trim().toLowerCase();
+  var nama = (arg && typeof arg === 'object') ? arg.nama : arg;
+  var rowHint = (arg && typeof arg === 'object') ? parseInt(arg.rowIndex, 10) : NaN;
+  var rapi = function (v) { return (v || '').toString().replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var target = rapi(nama);
   if (!target) throw new Error('Nama jamaah tidak ditemukan.');
 
   var lastRow = sheet.getLastRow();
   if (lastRow < 2) throw new Error('Data jamaah tidak ditemukan.');
 
+  if (rowHint >= 2 && rowHint <= lastRow && rapi(sheet.getRange(rowHint, 1).getValue()) === target) {
+    sheet.deleteRow(rowHint);
+    return 'Berhasil';
+  }
+
   var names = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
   for (var i = 0; i < names.length; i++) {
-    var current = (names[i][0] || '').toString().trim().toLowerCase();
-    if (current === target) {
+    if (rapi(names[i][0]) === target) {
       sheet.deleteRow(i + 2);
       return 'Berhasil';
     }
   }
 
-  throw new Error('Data jamaah tidak ditemukan.');
+  throw new Error('Data jamaah "' + nama + '" tidak ditemukan. Muat ulang halaman lalu coba lagi.');
 }
 
 // Fungsi Menyimpan Jadwal Acara (kompatibel dengan kolom lama)

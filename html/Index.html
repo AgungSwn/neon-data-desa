@@ -2736,7 +2736,7 @@
           .withFailureHandler(function(err) {
             alert('Gagal menghapus data: ' + (err && err.message ? err.message : err));
           })
-          .hapusDataJamaah(row.rowIndex);
+          .hapusDataJamaah({ rowIndex: row.rowIndex, nama: row.nama });
       }
     }
 
