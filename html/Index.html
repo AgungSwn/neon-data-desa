@@ -12762,7 +12762,7 @@ document.addEventListener('change', function(e) {
       #djKotak .dj-nm{font-size:20px}
       #djKotak .dj-isi{flex:1 1 auto;overflow:auto;padding:14px 22px 4px}
       #djKotak .dj-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-      #djKotak .dj-f.lebar{grid-column:span 2}
+      #djKotak .dj-grid .dj-f.lebar{grid-column:auto}
       #djKotak .dj-sub{margin:12px 2px 6px}
       #djKotak .dj-aksi{flex:0 0 auto;justify-content:flex-end;padding:10px 22px 14px;margin-top:6px}
       #djKotak .dj-aksi button{flex:0 0 auto;padding:8px 18px}
@@ -13186,7 +13186,8 @@ document.addEventListener('change', function(e) {
         var umur = umurTeks(r);
         return [
           ['Kelompok', r.kelompok], ['Kategori', r.kategori], ['Gender', r.gender], ['Status', r.status],
-          ['Kepala Keluarga', r.kepalaKeluarga, true], ['Tempat, Tgl Lahir', tglLahirTeks(r), !umur], umur ? ['Umur', umur] : null
+          ['Keaktifan', r.keaktifan || 'Aktif', false, warnaKa(r.keaktifan || 'Aktif')], umur ? ['Umur', umur] : null,
+          ['Kepala Keluarga', r.kepalaKeluarga, true], ['Tempat, Tgl Lahir', tglLahirTeks(r), true]
         ].filter(Boolean);
       }
 
@@ -13207,7 +13208,7 @@ document.addEventListener('change', function(e) {
         pastikanModal(); djAktif = { r: r, index: index, foto: '' };
         var ka = r.keaktifan || 'Aktif', wk = warnaKa(ka);
         var f = daftarField(r).map(function (x) {
-          return '<div class="dj-f' + (x[2] ? ' lebar' : '') + '"><span>' + esc(x[0]) + '</span><b>' + esc(x[1] || '-') + '</b></div>';
+          return '<div class="dj-f' + (x[2] ? ' lebar' : '') + '"' + (x[3] ? ' style="background:' + x[3][0] + ';border-color:' + x[3][1] + '40"' : '') + '><span>' + esc(x[0]) + '</span><b' + (x[3] ? ' style="color:' + x[3][1] + '"' : '') + '>' + esc(x[1] || '-') + '</b></div>';
         }).join('');
         var dap = pecah(r.klasifikasi), aw = pecah(r.acaraWajib);
         document.getElementById('djKotak').innerHTML =
