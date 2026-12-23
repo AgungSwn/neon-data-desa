@@ -495,7 +495,9 @@ function saveDataJadwal(data) {
 
 // Fungsi Mengambil Daftar Jadwal Acara
 /** Membentuk List Sebulan dari Acuan Acara + Petugas. Data yang sudah ada dipertahankan sebagai revisi manual. */
-function getJadwalListSiklus(bulanNomor, tahun) {
+function getJadwalListSiklus(bulanNomor, tahun) { return _jadwalSiklus_(bulanNomor, tahun, true); }
+/** simpan = false: hanya menghitung, lembar JadwalAcara tidak ditulis (dipakai kalender umum, gas/Kalender.gs). */
+function _jadwalSiklus_(bulanNomor, tahun, simpan) {
   var bi = Number(bulanNomor) - 1, th = Number(tahun);
   if (bi < 0 || bi > 11 || !th) throw new Error('Bulan/tahun tidak valid.');
   var bulan = BULAN_ID_[bi];
@@ -504,7 +506,7 @@ function getJadwalListSiklus(bulanNomor, tahun) {
   var awalBerikut = _awalMingguPertama_(th, bi + 1);
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('JadwalAcara');
   var lama = sh && sh.getLastRow() > 1 ? getJadwalList() : [];
-  var hasilIds = {}, _idDipakai_ = {};
+  var hasilIds = {}, _idDipakai_ = {}, _diganti_ = {}, _hitungan_ = [];
   acuan.forEach(function(a) {
     if (!_acuanBerlakuBulan_(a, bi)) return;
     var t = _tanggalDariAcuan_(th, bi, a.mingguKe, a.hari);
@@ -530,7 +532,7 @@ function getJadwalListSiklus(bulanNomor, tahun) {
       if (existente.idAcara) hasilIds[existente.idAcara] = true;
       return; // Revisi manual (atau data lama) tidak pernah ditimpa.
     }
-    var p = getPetugasUntukJadwal(tanggal, a.namaAcara, a.jam, bulan, th) || {};
+    var p = getPetugasUntukJadwal(tanggal, a.namaAcara, a.jam, bulan, th, !simpan) || {};
     var pengisian = p.pengisian1 || p.pengisian2 || '';
     var data = {
       rowIndex: existente ? existente.rowIndex : '',
@@ -541,10 +543,11 @@ function getJadwalListSiklus(bulanNomor, tahun) {
       petugas:'', keterangan:existente ? (existente.keterangan || '') : '', modeData:'AUTO'
     };
     data.petugas = [data.mc ? 'MC: '+data.mc : '', data.mubalegh ? 'Mubalegh: '+data.mubalegh : '', pengisian ? 'Nasehat Pengisian: '+pengisian : '', data.nasehatAkhir ? 'Nasehat Akhir: '+data.nasehatAkhir : ''].filter(Boolean).join(' | ');
-    saveDataJadwal(data);
+    if (simpan) saveDataJadwal(data);
+    else { if (existente) _diganti_[existente.rowIndex] = true; _hitungan_.push(data); }
     hasilIds[id] = true;
   });
-  var semua = getJadwalList();
+  var semua = simpan ? getJadwalList() : lama.filter(function(x) { return !_diganti_[x.rowIndex]; }).concat(_hitungan_);
   // Acara khusus (sekali jalan, ditambah admin lewat tombol "Tambah Acara Khusus") ikut tampil
   // bila tanggalnya masuk siklus bulan ini.
   var _tz_ = Session.getScriptTimeZone() || 'Asia/Jakarta';
@@ -2136,9 +2139,9 @@ function _sinkronkanRekapPetugas_() {
 
 // Mengambil petugas berdasarkan bulan/tahun dari tanggal jadwal dan nama acara.
 // Data Petugas saat ini disimpan per bulan+tahun+acara, bukan tanggal lengkap.
-function getPetugasUntukJadwal(tanggal, namaAcara, waktu, bulanSiklus, tahunSiklus) {
+function getPetugasUntukJadwal(tanggal, namaAcara, waktu, bulanSiklus, tahunSiklus, hanyaBaca) {
   // Pastikan aturan tetap Sambung Desa juga berlaku pada data lama yang sebelumnya kosong.
-  if (/^sambung desa$/i.test(String(namaAcara || '').trim())) _pastikanNasehatSambungDesa_();
+  if (!hanyaBaca && /^sambung desa$/i.test(String(namaAcara || '').trim())) _pastikanNasehatSambungDesa_();
   tanggal = String(tanggal || '').trim();
   namaAcara = String(namaAcara || '').trim();
   if (!tanggal || !namaAcara) return null;
@@ -2172,7 +2175,7 @@ function getPetugasUntukJadwal(tanggal, namaAcara, waktu, bulanSiklus, tahunSikl
   });
   if (!ditemukan && /^daerahan daerah$/i.test(namaAcara)) {
     var malam = /maghrib|magrib|isya|19|20/i.test(String(waktu || ''));
-    return getPetugasUntukJadwal(tanggal, 'Daerahan Daerah ' + (malam ? 'Malam' : 'Pagi'), waktu, bulanSiklus, tahunSiklus);
+    return getPetugasUntukJadwal(tanggal, 'Daerahan Daerah ' + (malam ? 'Malam' : 'Pagi'), waktu, bulanSiklus, tahunSiklus, hanyaBaca);
   }
   // Daerahan Daerah: selain MC, petugasnya Pengurus Daerah (juga bila belum ada susunan tersimpan).
   if (/^daerahan daerah( pagi| malam)?$/i.test(namaAcara)) {

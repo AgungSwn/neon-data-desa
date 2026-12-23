@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalender Kegiatan Desa Candi Badut</title>
+<meta name="description" content="Jadwal kegiatan sebulan: tanggal, waktu, tempat, materi, dan petugas.">
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Aplikasi Jamaah Desa Candi Badut">
+<meta property="og:title" content="KALENDER KEGIATAN DESA CANDI BADUT">
+<meta property="og:description" content="Jadwal kegiatan sebulan: tanggal, waktu, tempat, materi, dan petugas.">
+<meta property="og:image" content="https://aplikasi-jamaah-two.vercel.app/kalender/pratinjau-wa.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d3e4f">
+<link rel="icon" type="image/png" sizes="192x192" href="/ikon/ikon-192.png">
+<link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png">
+<style>
+:root{--tua:#1d3e4f;--emas:#d8bb8c;--garis:#dbe4e8;--redup:#5b717c;--desa:#1f7a5c;--daerah:#2563a8;--pusat:#a8430f;--kelompok:#7a5a00}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f7;color:#20333d;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--tua);color:#fff;border-bottom:4px solid var(--emas);padding:18px 16px}
+header>div,main{max-width:1080px;margin:0 auto}
+h1{font-size:21px;margin:0}
+header p{margin:2px 0 0;font-size:14px;color:#d5e1e6}
+main{padding:14px 12px 40px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav h2{margin:0;font-size:20px;text-align:center;color:var(--tua)}
+.nav h2 small{display:block;font-size:13px;font-weight:400;color:var(--redup)}
+button{font:inherit;cursor:pointer}
+.nav button{width:46px;height:46px;border-radius:12px;border:1px solid var(--garis);background:#fff;color:var(--tua);font-size:22px;line-height:1}
+.nav button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--emas);outline-offset:1px}
+.ket{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin:10px 0;font-size:13px;color:var(--redup)}
+.ket span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--w)}
+.desa{--w:var(--desa)}.daerah{--w:var(--daerah)}.pusat{--w:var(--pusat)}.kelompok{--w:var(--kelompok)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--garis);border:1px solid var(--garis);border-radius:12px;overflow:hidden}
+.nh{background:#e9f0f3;color:var(--tua);font-weight:700;font-size:13px;text-align:center;padding:7px 0}
+.sel{background:#fff;border:0;padding:6px 4px;min-height:58px;text-align:left;color:inherit;display:flex;flex-direction:column;gap:3px;align-items:center}
+.sel:disabled{cursor:default;color:var(--redup)}
+.sel:not(:disabled):hover{background:#f4f9fb}
+.tg{font-weight:700;font-size:15px;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:14px;padding:0 4px;white-space:nowrap}
+.ini .tg{background:var(--tua);color:#fff}
+.titik{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.titik i{width:9px;height:9px;border-radius:50%;background:var(--w)}
+.chip{display:none}
+h3{margin:24px 0 8px;font-size:15px;color:var(--tua);display:flex;justify-content:space-between;gap:8px}
+h3 span{font-weight:400;color:var(--redup);font-size:13px}
+.hari{display:grid;grid-template-columns:62px minmax(0,1fr);background:#fff;border:1px solid var(--garis);border-radius:12px;margin-bottom:8px;overflow:hidden;scroll-margin-top:10px}
+.hari.lewat{opacity:.72}
+.hari.ini{border:2px solid var(--tua)}
+.hari.sorot{box-shadow:0 0 0 3px var(--emas)}
+.tt{background:#e9f0f3;color:var(--tua);text-align:center;padding:10px 2px;font-size:13px}
+.tt b{display:block;font-size:23px;line-height:1.15}
+.hari>div:last-child{display:flex;flex-direction:column}
+.ac{flex:1;padding:10px 12px;border-left:5px solid var(--w)}
+.ac+.ac{border-top:1px solid var(--garis)}
+.ac b{font-size:16.5px}
+.ac div{font-size:14.5px;color:#3c525d;overflow-wrap:anywhere}
+.ac .pt{margin-top:5px;padding-top:5px;border-top:1px dashed var(--garis);font-size:14px}
+.pt span{color:var(--redup)}
+.lb{font-size:12px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:6px;white-space:nowrap;background:#f7eddb;color:#6d4b12}
+.pesan{text-align:center;padding:44px 12px;color:var(--redup)}
+.pesan button{margin-top:12px;border:0;border-radius:10px;background:var(--tua);color:#fff;padding:11px 20px}
+footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
+@media(min-width:760px){
+ .sel{min-height:112px;align-items:stretch;padding:6px}
+ .tg{align-self:flex-start}
+ .titik{display:none}
+ .chip{display:block;font-size:12.5px;line-height:1.3;border-left:4px solid var(--w);background:#f3f6f7;border-radius:4px;padding:3px 5px;overflow-wrap:anywhere}
+ .chip b{color:var(--w)}
+}
+</style>
+</head>
+<body>
+<header><div><h1>Kalender Kegiatan</h1><p>Desa Candi Badut</p></div></header>
+<main>
+<div class="nav"><button id="mundur" aria-label="Bulan sebelumnya" disabled>‹</button><h2 id="judul" aria-live="polite">&nbsp;</h2><button id="maju" aria-label="Bulan berikutnya" disabled>›</button></div>
+<div class="ket"><span class="desa">Desa</span><span class="daerah">Daerah</span><span class="pusat">Pusat</span><span class="kelompok">Sambung Kelompok</span></div>
+<div id="isi"><div class="pesan">Memuat kalender...</div></div>
+<footer>Jadwal bisa berubah. Halaman ini selalu mengikuti jadwal terbaru di Aplikasi Jamaah.</footer>
+</main>
+<script>
+(function () {
+  var BLN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  var HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  var $ = function (id) { return document.getElementById(id); }, kini = null, nomor = 0;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function tgl(k) { var p = k.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
+  function kunci(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function pendek(d) { return d.getDate() + ' ' + BLN[d.getMonth()].slice(0, 3); }
+  function tingkat(a) { return /^sambung kelompok$/i.test(a.nama) ? 'kelompok' : /pusat/i.test(a.nama) ? 'pusat' : /daerah/i.test(a.nama) ? 'daerah' : 'desa'; }
+  // Urutan dalam sehari: jam angka dipakai apa adanya, sebutan waktu diberi jam perkiraan.
+  function urut(w) {
+    var m = /^(\d{1,2})[.:](\d{2})/.exec(w); if (m) return m[1] * 60 + +m[2];
+    var r = [[/subuh/i, 270], [/pagi/i, 480], [/siang|dzuhur|dhuhur/i, 720], [/sore|ashar/i, 930], [/magh?rib/i, 1080], [/isya|malam/i, 1170]];
+    for (var i = 0; i < r.length; i++) if (r[i][0].test(w)) return r[i][1];
+    return 1440;
+  }
+  function kartu(a) {
+    var pt = [['MC', a.mc], ['Pemateri', a.pemateri], ['Nasehat Pengisian', a.pengisian], ['Nasehat Akhir', a.akhir]].filter(function (p) { return p[1]; });
+    return '<div class="ac ' + tingkat(a) + '"><b>' + esc(a.nama) + '</b>' + (a.khusus ? '<span class="lb">Acara khusus</span>' : '') +
+      '<div>' + [a.waktu, a.tempat].filter(Boolean).map(esc).join(' · ') + '</div>' +
+      (a.materi ? '<div>Materi: ' + esc(a.materi) + '</div>' : '') + (a.keterangan ? '<div>' + esc(a.keterangan) + '</div>' : '') +
+      (pt.length ? '<div class="pt">' + pt.map(function (p) { return '<div><span>' + p[0] + ':</span> ' + esc(p[1]) + '</div>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  function gambar(d) {
+    kini = d;
+    $('judul').innerHTML = BLN[d.bulan - 1] + ' ' + d.tahun + '<small>' + pendek(tgl(d.awal)) + ' sampai ' + pendek(tgl(d.akhir)) + ' ' + d.akhir.slice(0, 4) + '</small>';
+    $('mundur').disabled = d.tahun === 2026 && d.bulan === 1;
+    $('maju').disabled = d.tahun >= +d.hariIni.slice(0, 4) + 2 && d.bulan === 12;
+    var per = {}, grid = '', daftar = '', hr = tgl(d.awal), akhir = tgl(d.akhir), n = 0;
+    d.acara.forEach(function (a) { (per[a.tanggal] = per[a.tanggal] || []).push(a); });
+    while (hr <= akhir) {
+      var minggu = '', mulai = new Date(hr);
+      for (var i = 0; i < 7; i++) {
+        var k = kunci(hr), ac = (per[k] || []).sort(function (x, y) { return urut(x.waktu) - urut(y.waktu); }), ini = k === d.hariIni ? ' ini' : '';
+        grid += '<button class="sel' + ini + '" data-k="' + k + '"' + (ac.length ? '' : ' disabled') + ' aria-label="' + HARI[i] + ' ' + hr.getDate() + ' ' + BLN[hr.getMonth()] + ', ' + (ac.length ? ac.length + ' acara' : 'tidak ada acara') + '">' +
+          '<span class="tg">' + (hr.getDate() === 1 ? pendek(hr) : hr.getDate()) + '</span><span class="titik">' + ac.map(function (a) { return '<i class="' + tingkat(a) + '"></i>'; }).join('') + '</span>' +
+          ac.map(function (a) { return '<span class="chip ' + tingkat(a) + '"><b>' + esc(a.waktu) + '</b> ' + esc(a.nama) + '</span>'; }).join('') + '</button>';
+        if (ac.length) minggu += '<div class="hari' + ini + (k < d.hariIni ? ' lewat' : '') + '" id="h' + k + '"><div class="tt">' + HARI[i] + '<b>' + hr.getDate() + '</b>' + BLN[hr.getMonth()].slice(0, 3) + '</div><div>' + ac.map(kartu).join('') + '</div></div>';
+        hr = new Date(hr.getFullYear(), hr.getMonth(), hr.getDate() + 1);
+      }
+      n++;
+      if (minggu) daftar += '<h3>Minggu Ke-' + n + '<span>' + pendek(mulai) + ' sampai ' + pendek(new Date(hr.getFullYear(), hr.getMonth(), hr.getDate() - 1)) + '</span></h3>' + minggu;
+    }
+    $('isi').innerHTML = '<div class="grid">' + HARI.map(function (h) { return '<div class="nh">' + h.slice(0, 3) + '</div>'; }).join('') + grid + '</div>' + (daftar || '<div class="pesan">Belum ada kegiatan di bulan ini.</div>');
+  }
+  function muat(b, t) {
+    var no = ++nomor;
+    $('mundur').disabled = $('maju').disabled = true;
+    fetch('/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ f: 'getKalenderKegiatan', a: b ? [b, t] : [] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (no !== nomor) return; if (!j.ok) throw new Error(j.e); gambar(j.v); })
+      .catch(function (e) {
+        if (no !== nomor) return;
+        $('isi').innerHTML = '<div class="pesan">Kalender belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.<br><button id="ulang">Coba lagi</button></div>';
+        $('ulang').onclick = function () { muat(b, t); };
+        if (window.console) console.error(e);
+      });
+  }
+  function pindah(n) {
+    var d = new Date(kini.tahun, kini.bulan - 1 + n, 1);
+    history.replaceState(null, '', '?bulan=' + kunci(d).slice(0, 7));
+    muat(d.getMonth() + 1, d.getFullYear());
+  }
+  $('mundur').onclick = function () { pindah(-1); };
+  $('maju').onclick = function () { pindah(1); };
+  $('isi').addEventListener('click', function (e) {
+    var s = e.target.closest('.sel'), h = s && $('h' + s.dataset.k); if (!h) return;
+    h.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    h.classList.add('sorot'); setTimeout(function () { h.classList.remove('sorot'); }, 1800);
+  });
+  var q = /[?&]bulan=(\d{4})-(\d{2})/.exec(location.search);
+  if (q) muat(+q[2], +q[1]); else muat();
+})();
+</script>
+</body>
+</html>
