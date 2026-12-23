@@ -23,6 +23,10 @@
       "destination": "/api/exec"
     },
     {
+      "source": "/kalender.ics",
+      "destination": "/api/kalender-ics"
+    },
+    {
       "source": "/berkas/:id",
       "destination": "/api/berkas?id=:id"
     }

@@ -65,6 +65,15 @@ h3 span{font-weight:400;color:var(--redup);font-size:13px}
 .lb{font-size:12px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:6px;white-space:nowrap;background:#f7eddb;color:#6d4b12}
 .pesan{text-align:center;padding:44px 12px;color:var(--redup)}
 .pesan button{margin-top:12px;border:0;border-radius:10px;background:var(--tua);color:#fff;padding:11px 20px}
+.alarm{margin:0 auto 12px;background:#fff;border:1px solid var(--garis);border-radius:12px;max-width:560px}
+.alarm summary{padding:12px 14px;font-weight:700;color:var(--tua);cursor:pointer;text-align:center}
+.alarm summary:focus-visible{outline:3px solid var(--emas)}
+.alarm>div{padding:0 14px 14px;font-size:14.5px}
+.alarm p{margin:0 0 8px}
+.pil label{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--garis)}
+.pil input{width:20px;height:20px;accent-color:var(--tua);flex:none}
+.tb{display:block;text-align:center;text-decoration:none;background:var(--tua);color:#fff;border-radius:10px;padding:12px;margin:12px 0 6px;font-weight:700}
+.tb.dua{background:#fff;color:var(--tua);border:1px solid var(--tua)}
 footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
 @media(min-width:760px){
  .sel{min-height:112px;align-items:stretch;padding:6px}
@@ -80,6 +89,15 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
 <main>
 <div class="nav"><button id="mundur" aria-label="Bulan sebelumnya" disabled>‹</button><h2 id="judul" aria-live="polite">&nbsp;</h2><button id="maju" aria-label="Bulan berikutnya" disabled>›</button></div>
 <div class="ket"><span class="desa">Desa</span><span class="daerah">Daerah</span><span class="pusat">Pusat</span><span class="kelompok">Sambung Kelompok</span></div>
+<details class="alarm"><summary>Pasang alarm di HP</summary><div>
+<p>HP mengingatkan 1 jam sebelum acara. Hilangkan centang pada acara yang tidak Anda ikuti.</p>
+<div class="pil" id="pil"></div>
+<a class="tb" id="aIos" href="#">iPhone: pasang di Kalender</a>
+<p>Jadwal di iPhone ikut berubah sendiri bila ada revisi.</p>
+<a class="tb dua" id="aAnd" href="#">Android: unduh untuk Kalender</a>
+<p>Buka berkas yang terunduh, lalu pilih Google Kalender dan simpan. Isinya jadwal sekitar 3 bulan; unduh lagi bila jadwal berubah. Pastikan notifikasi aplikasi Kalender menyala; di sebagian HP Android waktu alarmnya mengikuti setelan aplikasi itu.</p>
+<p>Acara Maghrib dihitung mulai pukul 18.00, jadi alarmnya pukul 17.00.</p>
+</div></details>
 <div id="isi"><div class="pesan">Memuat kalender...</div></div>
 <footer>Jadwal bisa berubah. Halaman ini selalu mengikuti jadwal terbaru di Aplikasi Jamaah.</footer>
 </main>
@@ -129,12 +147,25 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
     }
     $('isi').innerHTML = '<div class="grid">' + HARI.map(function (h) { return '<div class="nh">' + h.slice(0, 3) + '</div>'; }).join('') + grid + '</div>' + (daftar || '<div class="pesan">Belum ada kegiatan di bulan ini.</div>');
   }
+  // Pilihan acara untuk alarm: yang TIDAK dicentang dikirim, supaya acara baru otomatis ikut.
+  var lepas = {};
+  function tautan() {
+    var x = Object.keys(lepas).filter(function (n) { return lepas[n]; }), q = x.length ? 'kecuali=' + encodeURIComponent(x.join('|')) : '';
+    $('aIos').href = 'webcal://' + location.host + '/kalender.ics' + (q ? '?' + q : '');
+    $('aAnd').href = '/kalender.ics?unduh=1' + (q ? '&' + q : '');
+  }
+  function pilihan(d) {
+    d.acara.forEach(function (a) { if (!(a.nama in lepas)) lepas[a.nama] = false; });
+    $('pil').innerHTML = Object.keys(lepas).sort().map(function (n) { return '<label><input type="checkbox" value="' + esc(n) + '"' + (lepas[n] ? '' : ' checked') + '>' + esc(n) + '</label>'; }).join('');
+    tautan();
+  }
+  $('pil').onchange = function (e) { lepas[e.target.value] = !e.target.checked; tautan(); };
   function muat(b, t) {
     var no = ++nomor;
     $('mundur').disabled = $('maju').disabled = true;
     fetch('/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ f: 'getKalenderKegiatan', a: b ? [b, t] : [] }) })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (no !== nomor) return; if (!j.ok) throw new Error(j.e); gambar(j.v); })
+      .then(function (j) { if (no !== nomor) return; if (!j.ok) throw new Error(j.e); gambar(j.v); pilihan(j.v); })
       .catch(function (e) {
         if (no !== nomor) return;
         $('isi').innerHTML = '<div class="pesan">Kalender belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.<br><button id="ulang">Coba lagi</button></div>';
