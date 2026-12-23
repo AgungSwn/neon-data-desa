@@ -50,7 +50,6 @@ button:focus-visible{outline:3px solid var(--emas);outline-offset:1px}
 h3{margin:24px 0 8px;font-size:15px;color:var(--tua);display:flex;justify-content:space-between;gap:8px}
 h3 span{font-weight:400;color:var(--redup);font-size:13px}
 .hari{display:grid;grid-template-columns:62px minmax(0,1fr);background:#fff;border:1px solid var(--garis);border-radius:12px;margin-bottom:8px;overflow:hidden;scroll-margin-top:10px}
-.hari.lewat{opacity:.72}
 .hari.ini{border:2px solid var(--tua)}
 .hari.sorot{box-shadow:0 0 0 3px var(--emas)}
 .tt{background:#e9f0f3;color:var(--tua);text-align:center;padding:10px 2px;font-size:13px}
@@ -126,26 +125,28 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
       (pt.length ? '<div class="pt">' + pt.map(function (p) { return '<div><span>' + p[0] + ':</span> ' + esc(p[1]) + '</div>'; }).join('') + '</div>' : '') + '</div>';
   }
   function gambar(d) {
+    if (d.akhir < d.hariIni) { history.replaceState(null, '', location.pathname); return muat(); }   // bulan yang sudah lewat -> bulan ini
     kini = d;
     $('judul').innerHTML = BLN[d.bulan - 1] + ' ' + d.tahun + '<small>' + pendek(tgl(d.awal)) + ' sampai ' + pendek(tgl(d.akhir)) + ' ' + d.akhir.slice(0, 4) + '</small>';
-    $('mundur').disabled = d.tahun === 2026 && d.bulan === 1;
+    $('mundur').disabled = d.awal <= d.hariIni;
     $('maju').disabled = d.tahun >= +d.hariIni.slice(0, 4) + 2 && d.bulan === 12;
     var per = {}, grid = '', daftar = '', hr = tgl(d.awal), akhir = tgl(d.akhir), n = 0;
     d.acara.forEach(function (a) { (per[a.tanggal] = per[a.tanggal] || []).push(a); });
     while (hr <= akhir) {
       var minggu = '', mulai = new Date(hr);
+      if (kunci(new Date(hr.getFullYear(), hr.getMonth(), hr.getDate() + 6)) < d.hariIni) { hr = new Date(hr.getFullYear(), hr.getMonth(), hr.getDate() + 7); n++; continue; }
       for (var i = 0; i < 7; i++) {
         var k = kunci(hr), ac = (per[k] || []).sort(function (x, y) { return urut(x.waktu) - urut(y.waktu); }), ini = k === d.hariIni ? ' ini' : '';
         grid += '<button class="sel' + ini + '" data-k="' + k + '"' + (ac.length ? '' : ' disabled') + ' aria-label="' + HARI[i] + ' ' + hr.getDate() + ' ' + BLN[hr.getMonth()] + ', ' + (ac.length ? ac.length + ' acara' : 'tidak ada acara') + '">' +
           '<span class="tg">' + (hr.getDate() === 1 ? pendek(hr) : hr.getDate()) + '</span><span class="titik">' + ac.map(function (a) { return '<i class="' + tingkat(a) + '"></i>'; }).join('') + '</span>' +
           ac.map(function (a) { return '<span class="chip ' + tingkat(a) + '"><b>' + esc(a.waktu) + '</b> ' + esc(a.nama) + '</span>'; }).join('') + '</button>';
-        if (ac.length) minggu += '<div class="hari' + ini + (k < d.hariIni ? ' lewat' : '') + '" id="h' + k + '"><div class="tt">' + HARI[i] + '<b>' + hr.getDate() + '</b>' + BLN[hr.getMonth()].slice(0, 3) + '</div><div>' + ac.map(kartu).join('') + '</div></div>';
+        if (ac.length) minggu += '<div class="hari' + ini + '" id="h' + k + '"><div class="tt">' + HARI[i] + '<b>' + hr.getDate() + '</b>' + BLN[hr.getMonth()].slice(0, 3) + '</div><div>' + ac.map(kartu).join('') + '</div></div>';
         hr = new Date(hr.getFullYear(), hr.getMonth(), hr.getDate() + 1);
       }
       n++;
       if (minggu) daftar += '<h3>Minggu Ke-' + n + '<span>' + pendek(mulai) + ' sampai ' + pendek(new Date(hr.getFullYear(), hr.getMonth(), hr.getDate() - 1)) + '</span></h3>' + minggu;
     }
-    $('isi').innerHTML = '<div class="grid">' + HARI.map(function (h) { return '<div class="nh">' + h.slice(0, 3) + '</div>'; }).join('') + grid + '</div>' + (daftar || '<div class="pesan">Belum ada kegiatan di bulan ini.</div>');
+    $('isi').innerHTML = '<div class="grid">' + HARI.map(function (h) { return '<div class="nh">' + h.slice(0, 3) + '</div>'; }).join('') + grid + '</div>' + (daftar || '<div class="pesan">Tidak ada kegiatan lagi di bulan ini.</div>');
   }
   // Pilihan acara untuk alarm: yang TIDAK dicentang dikirim, supaya acara baru otomatis ikut.
   var lepas = {};
@@ -155,7 +156,7 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
     $('aAnd').href = '/kalender.ics?unduh=1' + (q ? '&' + q : '');
   }
   function pilihan(d) {
-    d.acara.forEach(function (a) { if (!(a.nama in lepas)) lepas[a.nama] = false; });
+    d.nama.forEach(function (n) { if (!(n in lepas)) lepas[n] = false; });
     $('pil').innerHTML = Object.keys(lepas).sort().map(function (n) { return '<label><input type="checkbox" value="' + esc(n) + '"' + (lepas[n] ? '' : ' checked') + '>' + esc(n) + '</label>'; }).join('');
     tautan();
   }

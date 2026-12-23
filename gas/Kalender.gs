@@ -32,7 +32,9 @@ function getKalenderKegiatan(bulan, tahun) {
   }
   return {
     bulan: b, tahun: t, hariIni: hariIni, awal: f(_awalMingguPertama_(t, b - 1)), akhir: f(akhir),
-    acara: acara
+    // Nama untuk pilihan alarm: acara rutin tetap ada walau bulan ini sudah lewat, karena bulan depan ada lagi.
+    nama: acara.filter(function (x) { return !x.khusus || String(x.tanggal) >= hariIni; }).map(function (x) { return x.nama; }),
+    acara: acara.filter(function (x) { return String(x.tanggal) >= hariIni; })   // yang sudah lewat tidak ditampilkan
   };
 }
 /** Jam yang tersimpan sebagai angka (16 atau 16.3) ditulis lagi menjadi 16.00 / 16.30. */
