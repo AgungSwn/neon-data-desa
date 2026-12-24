@@ -1507,7 +1507,7 @@ var HP = (function () {
       if (k !== lalu) { lalu = k; B.push({ t: 'grup', teks: 'Minggu Ke-' + mk.ke + (mk.bln !== JD.bln ? ' · ' + BULAN[mk.bln] : ''), warna: '#2f5d73' }); }
       var mat = String(x.materi || '').trim();
       B.push({ t: 'kartu', tgl: d.getDate(), bln: BULAN[d.getMonth()].slice(0, 3).toUpperCase(), hari: HARI_J[d.getDay()], judul: x.namaAcara, dot: WARNA_TK[tingkat(x.namaAcara)],
-        baris: [['#8a6a3c', [x.waktu, x.tempat].filter(Boolean).join(' · '), true], mat && mat !== '-' ? ['#6b7a78', mat] : null, x.keterangan ? ['#8a6a3c', x.keterangan] : null],
+        baris: [['#8a6a3c', [x.waktu, x.tempat].filter(Boolean).join(' · '), true], mat && mat !== '-' ? ['#6b7a78', mat] : null, x.keterangan ? (/^dimansuh/i.test(x.keterangan) ? ['#c62828', x.keterangan.replace(/^dimansuh/i, 'DIMANSUH'), true] : ['#8a6a3c', x.keterangan]) : null],
         tabel: petugasJadwal(x) });
     });
     return B;
@@ -2202,6 +2202,14 @@ var HP = (function () {
       renderJadwal();
     }).catch(function (e) { $('jdList').innerHTML = '<div class="info d">Gagal memuat jadwal: ' + esc(e.message || e) + '</div>'; });
   }
+  /** Keterangan jadwal siap tampil. Yang diawali "Dimansuh" diberi label merah supaya langsung terlihat. */
+  function ketJadwalHtml(ket) {
+    ket = String(ket || '').trim();
+    if (!/^dimansuh/i.test(ket)) return esc(ket);
+    var sebab = ket.replace(/^dimansuh\s*[:\-]?\s*/i, '');
+    return '<span style="display:inline-block;background:#c62828;color:#fff;font-weight:800;font-style:normal;letter-spacing:.05em;border-radius:5px;padding:1px 7px">DIMANSUH</span>' +
+      (sebab ? ' <span style="color:#a01f17;font-weight:700;font-style:normal">' + esc(sebab) + '</span>' : '');
+  }
   function petugasJadwal(x) {
     var p = [['MC', x.mc], ['Pemateri', x.mubalegh], ['Pengisian', x.pengisian1], ['Pengisian', x.pengisian2], ['Nasehat Akhir', x.nasehatAkhir]].filter(function (a) { return String(a[1] || '').trim(); });
     if (!p.length && String(x.petugas || '').trim()) p = String(x.petugas).split(/\s*\|\s*|\n/).filter(Boolean).map(function (t) { var i = t.indexOf(':'); return i > 0 ? [t.slice(0, i).trim(), t.slice(i + 1).trim()] : ['', t]; });
@@ -2218,7 +2226,7 @@ var HP = (function () {
         '<div class="jd-n"><span class="jd-dot t-' + tingkat(x.namaAcara) + '"></span>' + esc(x.namaAcara) + '</div>' +
         '<div class="jd-m">' + (x.waktu ? '<b>' + esc(x.waktu) + '</b>' : '') + (x.waktu && x.tempat ? ' · ' : '') + esc(x.tempat || '') + '</div>' +
         (mat && mat !== '-' ? '<div class="jd-mt">' + esc(mat) + '</div>' : '') +
-        (x.keterangan ? '<div class="jd-ket">' + esc(x.keterangan) + '</div>' : '') +
+        (x.keterangan ? '<div class="jd-ket">' + ketJadwalHtml(x.keterangan) + '</div>' : '') +
         (p.length ? '<div class="jd-p">' + p.map(function (a) { return '<i>' + esc(a[0]) + '</i><span>' + esc(a[1]) + '</span>'; }).join('') + '</div>' : '') +
         '<button type="button" class="jd-umum" onclick="HP.pengumuman(' + JD.rows.indexOf(x) + ')"><i class="fa-solid fa-bullhorn"></i> Pengumuman</button>' +
         '</div></div>';
@@ -2630,7 +2638,7 @@ var HP = (function () {
         if (k !== s) { s = k; h += grupPdf('MINGGU KE-' + mk.ke + (mk.bln !== JD.bln ? ' · ' + BULAN[mk.bln].toUpperCase() : '')); }
         var mat = String(x.materi || '').trim();
         h += '<tr>' + td('<b style="font-family:Georgia;font-size:14pt;color:#2f5d73">' + d.getDate() + '</b><br><span style="font-size:7.5pt;color:#6b7a78">' + HARI_J[d.getDay()].toUpperCase() + '</span>') +
-          td(dotPdf(x.namaAcara) + '<b>' + esc(x.namaAcara) + '</b>' + (mat && mat !== '-' ? '<br><span style="color:#6b7a78;font-size:8pt">' + esc(mat) + '</span>' : '') + (x.keterangan ? '<br><i style="color:#8a6a3c;font-size:8pt">' + esc(x.keterangan) + '</i>' : '')) +
+          td(dotPdf(x.namaAcara) + '<b>' + esc(x.namaAcara) + '</b>' + (mat && mat !== '-' ? '<br><span style="color:#6b7a78;font-size:8pt">' + esc(mat) + '</span>' : '') + (x.keterangan ? '<br><i style="color:#8a6a3c;font-size:8pt">' + ketJadwalHtml(x.keterangan) + '</i>' : '')) +
           td('<b style="color:#8a6a3c">' + esc(x.waktu || '-') + '</b>') + td(esc(x.tempat || '-')) +
           td(petugasJadwal(x).map(function (a) { return (a[0] ? '<span style="color:#8a9694;font-size:7.5pt">' + esc(a[0]) + '</span> ' : '') + esc(a[1]); }).join('<br>') || '<span style="color:#c0c9c7">—</span>', ';font-size:8.5pt') + '</tr>';
       });

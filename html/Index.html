@@ -4481,6 +4481,14 @@
       return fBln ? 'Bulan ' + namaBulanJadwal(fBln) + ' ' + fThn : 'Tahun ' + fThn;
     }
 
+    /** Keterangan jadwal siap tampil. Yang diawali "Dimansuh" diberi label merah supaya langsung terlihat. */
+    function ketJadwalHtml(ket) {
+      ket = String(ket || '').trim();
+      if (!/^dimansuh/i.test(ket)) return escapeHtmlJadwal(ket);
+      var sebab = ket.replace(/^dimansuh\s*[:\-]?\s*/i, '');
+      return '<span style="display:inline-block;background:#c62828;color:#fff;font-weight:800;font-style:normal;letter-spacing:.05em;border-radius:5px;padding:1px 7px">DIMANSUH</span>' +
+        (sebab ? ' <span style="color:#a01f17;font-weight:700;font-style:normal">' + escapeHtmlJadwal(sebab) + '</span>' : '');
+    }
     function escapeHtmlJadwal(value) {
       return String(value == null ? '' : value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
     }
@@ -4530,7 +4538,7 @@
         h += '<td style="border:1px solid #555;padding:6px;">'+escapeHtmlJadwal(item.tempat)+'</td>';
         h += '<td style="border:1px solid #555;padding:6px;">'+escapeHtmlJadwal(item.materi)+'</td>';
         h += '<td style="border:1px solid #555;padding:6px;">'+formatPetugasHtmlJadwal(item)+'</td>';
-        h += '<td style="border:1px solid #555;padding:6px;">'+escapeHtmlJadwal(item.keterangan)+'</td></tr>';
+        h += '<td style="border:1px solid #555;padding:6px;">'+ketJadwalHtml(item.keterangan)+'</td></tr>';
       });
       return h + '</tbody></table>';
     }
@@ -4581,7 +4589,7 @@
         if (!ptg.length && String(it.petugas || '').trim()) ptg = String(it.petugas).split(/\s*\|\s*|\n/).filter(Boolean).map(e);
         h += '<tr' + (alt ? '' : ' class="jd-alt"') + '><td class="jd-tgl">' + (d ? '<b>' + d.getDate() + '</b><span>' + HR[d.getDay()].toUpperCase() + ' · ' + BL[d.getMonth()] + '</span>' : e(labelHariTanggalJadwal(it))) + '</td>' +
           '<td class="jd-nm"><i class="ac-dot t-' + tingkatAcuan(it.namaAcara) + '"></i><b>' + e(it.namaAcara || '-') + '</b>' +
-            (materi && materi !== '-' ? '<span class="mt">' + e(materi) + '</span>' : '') + (ket ? '<span class="kt">' + e(ket) + '</span>' : '') + '</td>' +
+            (materi && materi !== '-' ? '<span class="mt">' + e(materi) + '</span>' : '') + (ket ? '<span class="kt">' + ketJadwalHtml(ket) + '</span>' : '') + '</td>' +
           '<td>' + (it.waktu ? '<span class="ac-jam">' + e(it.waktu) + '</span>' : '<span class="jd-kosong">—</span>') + '</td>' +
           '<td>' + (it.tempat ? e(it.tempat) : '<span class="jd-kosong">—</span>') + '</td>' +
           '<td class="jd-ptg">' + (ptg.length ? ptg.join('<br>') : '<span class="jd-kosong">—</span>') + '</td></tr>';
@@ -4648,7 +4656,7 @@
         '<div class="hpc-n"><i class="t-' + tingkatAcuan(nama) + '"></i>' + _hpEsc(nama) + '</div>' +
         (meta ? '<div class="hpc-m">' + meta + '</div>' : '') +
         (materi && materi !== '-' ? '<div class="hpc-mt">' + _hpEsc(materi) + '</div>' : '') +
-        (ket ? '<div class="hpc-kt">' + _hpEsc(ket) + '</div>' : '') + (ekstra || '') +
+        (ket ? '<div class="hpc-kt">' + ketJadwalHtml(ket) + '</div>' : '') + (ekstra || '') +
         (petugas && petugas.length ? '<div class="hpc-p">' + petugas.map(function (p) { return '<span>' + _hpEsc(p[0]) + '</span>' + _hpEsc(p[1]); }).join('<br>') + '</div>' : '') +
         '</div></div>';
     }
@@ -4755,7 +4763,7 @@
             '<td>'+escapeHtmlJadwal(item.tempat||'')+'</td>'+
             '<td>'+escapeHtmlJadwal(item.materi||'')+'</td>'+
             '<td style="white-space:normal;line-height:1.5;min-width:190px">'+formatPetugasHtmlJadwal(item)+'</td>'+
-            '<td>'+escapeHtmlJadwal(item.keterangan||'')+'</td>'+
+            '<td>'+ketJadwalHtml(item.keterangan)+'</td>'+
             '<td class="text-center text-nowrap"><button type="button" class="btn btn-sm btn-revisi-soft" onclick="editJadwal('+index+')">Revisi</button>'+(adalahAcaraKhusus(item)?' <button type="button" class="btn btn-sm btn-outline-danger" title="Hapus acara khusus" onclick="hapusAcaraKhusus('+index+')">Hapus</button>':'')+'</td></tr>';
         }).join('');
       }).withFailureHandler(function(err){ tbody.innerHTML='<tr><td colspan="9" class="text-center text-danger py-3">Gagal menyusun jadwal: '+escapeHtmlJadwal(err && err.message ? err.message : err)+'</td></tr>'; console.error(err); }).getJadwalListSiklus(bln,thn);
@@ -10940,6 +10948,7 @@ document.addEventListener('change', function(e) {
                   h += '<button type="button" class="kal2-ev k-' + kal2Kategori(ev.namaAcara) + '" title="Klik untuk merevisi jadwal" onclick="editJadwalDariKalender(' + o.i + ')">';
                   if (ev.waktu) h += '<span class="jam">' + escapeHtmlKalender(ev.waktu) + '</span>';
                   h += '<span class="nm">' + escapeHtmlKalender(ev.namaAcara || 'Acara') + '</span>';
+                  if (/^dimansuh/i.test(String(ev.keterangan || '').trim())) h += '<span style="display:block;margin-top:3px">' + ketJadwalHtml(ev.keterangan) + '</span>';
                   if (ev.tempat) h += '<span class="tp"><i class="fa-solid fa-location-dot me-1"></i>' + escapeHtmlKalender(ev.tempat) + '</span>';
                   h += '</button>';
                 });
