@@ -30,7 +30,7 @@ function buatIcs(acara, sekarang) {
     'X-WR-CALNAME:Kegiatan Desa Candi Badut', 'X-WR-TIMEZONE:Asia/Jakarta', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H', 'X-PUBLISHED-TTL:PT6H'];
   const uid = new Map();
   acara.forEach((a) => {
-    const jam = jamAcara(a.waktu || '');
+    const jam = jamAcara(a.waktu || ''), mansuh = /^dimansuh/i.test(a.keterangan || '');
     const dasar = a.tanggal + '-' + (a.nama + '-' + (a.waktu || '')).toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const ke = (uid.get(dasar) || 0) + 1; uid.set(dasar, ke);
     const ket = [['Waktu', a.waktu], ['Materi', a.materi], ['Keterangan', a.keterangan], ['MC', a.mc], ['Pemateri', a.pemateri], ['Nasehat Pengisian', a.pengisian], ['Nasehat Akhir', a.akhir]]
@@ -38,9 +38,11 @@ function buatIcs(acara, sekarang) {
     b.push('BEGIN:VEVENT', 'UID:' + dasar + (ke > 1 ? '-' + ke : '') + '@kalender-desa-candi-badut', 'DTSTAMP:' + waktuUtc(sekarang));
     if (jam) b.push('DTSTART:' + waktuUtc(new Date(a.tanggal + 'T' + jam + ':00+07:00')), 'DURATION:PT2H');
     else b.push('DTSTART;VALUE=DATE:' + a.tanggal.replace(/-/g, ''));
-    b.push('SUMMARY:' + aman(a.nama + (a.waktu ? ' (' + a.waktu + ')' : '')));
+    b.push('SUMMARY:' + aman((mansuh ? 'DIMANSUH: ' : '') + a.nama + (a.waktu ? ' (' + a.waktu + ')' : '')));
     if (a.tempat) b.push('LOCATION:' + aman(a.tempat));
     if (ket) b.push('DESCRIPTION:' + aman(ket));
+    // Acara yang dimansuh tetap terlihat, tetapi tanpa alarm.
+    if (mansuh) { b.push('STATUS:CANCELLED', 'END:VEVENT'); return; }
     // Acara tanpa jam dimulai pukul 00.00, jadi pengingatnya pukul 07.00 pagi hari itu.
     b.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:' + (jam ? '-PT' + ALARM_MENIT + 'M' : 'PT7H'), 'DESCRIPTION:' + aman(a.nama), 'END:VALARM', 'END:VEVENT');
   });

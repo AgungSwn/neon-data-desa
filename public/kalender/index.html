@@ -36,6 +36,7 @@ button{font:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--emas);outline-offset:1px}
 .ket{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin:10px 0;font-size:13px;color:var(--redup)}
 .ket span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--w)}
+.mansuh>b,.chip.mansuh{text-decoration:line-through;opacity:.6}
 .desa{--w:var(--desa)}.daerah{--w:var(--daerah)}.pusat{--w:var(--pusat)}.kelompok{--w:var(--kelompok)}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--garis);border:1px solid var(--garis);border-radius:12px;overflow:hidden}
 .nh{background:#e9f0f3;color:var(--tua);font-weight:700;font-size:13px;text-align:center;padding:7px 0}
@@ -117,9 +118,10 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
     for (var i = 0; i < r.length; i++) if (r[i][0].test(w)) return r[i][1];
     return 1440;
   }
+  function mansuh(a) { return /^dimansuh/i.test(a.keterangan || ''); }
   function kartu(a) {
     var pt = [['MC', a.mc], ['Pemateri', a.pemateri], ['Nasehat Pengisian', a.pengisian], ['Nasehat Akhir', a.akhir]].filter(function (p) { return p[1]; });
-    return '<div class="ac ' + tingkat(a) + '"><b>' + esc(a.nama) + '</b>' + (a.khusus ? '<span class="lb">Acara khusus</span>' : '') +
+    return '<div class="ac ' + tingkat(a) + (mansuh(a) ? ' mansuh' : '') + '"><b>' + esc(a.nama) + '</b>' + (a.khusus ? '<span class="lb">Acara khusus</span>' : '') +
       '<div>' + [a.waktu, a.tempat].filter(Boolean).map(esc).join(' · ') + '</div>' +
       (a.materi ? '<div>Materi: ' + esc(a.materi) + '</div>' : '') + (a.keterangan ? '<div>' + esc(a.keterangan) + '</div>' : '') +
       (pt.length ? '<div class="pt">' + pt.map(function (p) { return '<div><span>' + p[0] + ':</span> ' + esc(p[1]) + '</div>'; }).join('') + '</div>' : '') + '</div>';
@@ -139,7 +141,7 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
         var k = kunci(hr), ac = (per[k] || []).sort(function (x, y) { return urut(x.waktu) - urut(y.waktu); }), ini = k === d.hariIni ? ' ini' : '';
         grid += '<button class="sel' + ini + '" data-k="' + k + '"' + (ac.length ? '' : ' disabled') + ' aria-label="' + HARI[i] + ' ' + hr.getDate() + ' ' + BLN[hr.getMonth()] + ', ' + (ac.length ? ac.length + ' acara' : 'tidak ada acara') + '">' +
           '<span class="tg">' + (hr.getDate() === 1 ? pendek(hr) : hr.getDate()) + '</span><span class="titik">' + ac.map(function (a) { return '<i class="' + tingkat(a) + '"></i>'; }).join('') + '</span>' +
-          ac.map(function (a) { return '<span class="chip ' + tingkat(a) + '"><b>' + esc(a.waktu) + '</b> ' + esc(a.nama) + '</span>'; }).join('') + '</button>';
+          ac.map(function (a) { return '<span class="chip ' + tingkat(a) + (mansuh(a) ? ' mansuh' : '') + '"><b>' + esc(a.waktu) + '</b> ' + esc(a.nama) + '</span>'; }).join('') + '</button>';
         if (ac.length) minggu += '<div class="hari' + ini + '" id="h' + k + '"><div class="tt">' + HARI[i] + '<b>' + hr.getDate() + '</b>' + BLN[hr.getMonth()].slice(0, 3) + '</div><div>' + ac.map(kartu).join('') + '</div></div>';
         hr = new Date(hr.getFullYear(), hr.getMonth(), hr.getDate() + 1);
       }
