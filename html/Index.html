@@ -1219,7 +1219,7 @@
                   <button type="button" class="btn btn-outline-secondary btn-sm" onclick="spJPG()"><i class="fa-solid fa-image me-1"></i>JPG</button><button type="button" class="btn btn-outline-dark btn-sm" onclick="cetakVersiHP('petugas','pdf')"><i class="fa-solid fa-mobile-screen me-1"></i>PDF HP</button><button type="button" class="btn btn-outline-dark btn-sm" onclick="cetakVersiHP('petugas','jpg')"><i class="fa-solid fa-mobile-screen me-1"></i>JPG HP</button>
                 </div>
               </div>
-              <div class="small text-muted mb-2">MC giliran dari <b>Penerobos Desa</b>, Pemateri dari <b>Mubalegh Desa</b> (lalu Mubalegh Tugasan), Nasehat Akhir dari <b>Keimaman Desa</b> (Sambung Desa selalu P. Setiyono). Nasehat Pengisian untuk Donatur Desa dari <b>Agniyak Desa</b>. Pilih <b>Setahun penuh</b> untuk membuat giliran 12 bulan sekaligus. Nama bisa diganti sebelum disimpan.</div>
+              <div class="small text-muted mb-2">MC giliran urut waktu dari <b>Penerobos Desa</b>, Pemateri dari <b>Mubalegh Desa</b> (lalu Mubalegh Tugasan; Ibu Ibu Sedesa dari <b>Tim Keilmuan Ibu Ibu</b>), Nasehat Akhir dari <b>Keimaman Desa</b> (Sambung Desa selalu P. Setiyono). Nasehat Pengisian untuk Donatur Desa dari <b>Agniyak Desa</b>. Pilih <b>Setahun penuh</b> untuk membuat giliran 12 bulan sekaligus. Nama bisa diganti sebelum disimpan.</div>
               <div id="spStatus" class="small mb-2" role="status"></div>
               <div id="spIsi"></div>
             </div>
@@ -2103,7 +2103,7 @@
         h += '<tr><td><b>' + spEsc(b.hari || '-') + '</b><br><span class="small">' + spEsc(b.tglLabel || 'tanggal belum ada di Acuan') + '</span>' + (b.jam ? '<br><span class="badge bg-light text-dark border">' + spEsc(b.jam) + '</span>' : '') + '</td>' +
           '<td><b>' + spEsc(b.acara) + '</b>' + (b.tempat ? '<div class="small text-muted">' + spEsc(b.tempat) + '</div>' : '') + '</td>' +
           '<td>' + spSelect(i, 'mc', [['Penerobos Desa', p.penerobos]], b.mc) + (a.mc ? '' : catat('isi manual')) + '</td>' +
-          '<td>' + spSelect(i, 'pemateri', [['Mubalegh Desa', p.mubalegh], ['Mubalegh Tugasan', p.tugasan || []]], b.pemateri) + (a.pemateri ? '' : catat('isi manual bila perlu')) + '</td>' +
+          '<td>' + spSelect(i, 'pemateri', a.pemateri === 'keilmuan' ? [['Tim Keilmuan Ibu Ibu', p.keilmuanIbu || []]] : [['Mubalegh Desa', p.mubalegh], ['Mubalegh Tugasan', p.tugasan || []]], b.pemateri) + (a.pemateri ? '' : catat('isi manual bila perlu')) + '</td>' +
           '<td>' + spSelect(i, 'pengisian1', ({ agniyak: [['Agniyak Desa', p.agniyak || []]], wakil: [['Wakil Imam Desa', p.wakil || []]], tim7: [['Tim 7 Desa', p.tim7 || []]], donatur: [['Pengisian Donatur', p.donatur || []]], mumi: [['Ketua Muda Mudi', p.mumi || []]] })[a.pengisian] || [['Pengurus Desa', p.pengurus]], b.pengisian1) +
             (a.pengisian === 'manual' ? catat('variatif, isi manual') : (!a.pengisian ? catat('isi manual bila perlu') : '')) + '</td>' +
           '<td>' + spSelect(i, 'akhir', a.akhir === 'mumi' ? [['Keimaman Desa + P. Firdo', p.akhirMumi || p.keimaman]] : a.akhir === 'ibu' ? [['Keimaman Desa', p.keimaman], ['Imam Kelompok (1x setahun)', p.imamKelompok || []]] : [['Keimaman Desa', p.keimaman]], b.akhir) + (a.akhir === 'tetap' ? catat('tetap') : a.akhir === 'ibu' ? catat('Imam kelompok tuan rumah 1x setahun') : a.akhir ? '' : catat('isi manual bila perlu')) + '</td></tr>';
