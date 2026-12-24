@@ -2224,6 +2224,10 @@ var AKHIR_MUDA_MUDI_TAMBAHAN_ = ['P. Firdo Maulana'];
 // - MC: Penerobos Desa dalam SATU giliran urut waktu untuk semua acara (bukan lagi per jenis acara).
 // - Pemateri Ibu Ibu Sedesa: Tim Keilmuan Ibu Ibu Desa (susunan Proker Ibu-Ibu 2027), bergiliran.
 //   Petugas yang sudah ditulis di Jadwal Acara (jadwal khusus Proker) tetap didahulukan.
+// Petugas yang sedang ijin (tanggal awal & akhir ikut dihitung): dilewati dalam giliran otomatis, urutan yang lain tetap.
+var IJIN_PETUGAS_ = [
+  { nama: 'Ryan Ardhita', dari: '2026-12-24', sampai: '2027-02-28' }   // Pak Agung 24 Des 2026
+];
 var KEILMUAN_IBU_ = ['B. Winda Fibriani', 'B. Yesi Firdo', 'B. Intan Aan', 'B. Kiki Yusuf', 'B. Fanny Ubaid', 'B. Azalia Rohman', 'B. Imelda Fauzan', 'B. Winny Wetta', 'B. Rani Irianto'];
 var IMAM_KELOMPOK_ = { 'Candi Badut': 'P. Abdul Salam', 'Gasek': 'P. Soetamto', 'Dinoyo': 'P. Khairul Anam', 'Landungsari': 'P. Pujiyanto' };
 var IMAM_KELOMPOK_TANPA_TEMPAT_ = { 'Dinoyo': 'Candi Badut' };   // kelompok yang tidak ketempatan -> mendapat jatah di kelompok ini
@@ -2416,15 +2420,30 @@ function _pilihGiliran_(pool, job, riwayat, terpakaiBulan, hindari, salt, acara)
 }
 
 // MC: satu giliran bersama urut waktu. Yang paling lama tidak menjadi MC (di acara apa pun) didahulukan.
-function _pilihMcUrutWaktu_(pool, riwayat, hindari, salt) {
+// Penerobos yang sedang ijin dilewati saat tiba gilirannya, lalu giliran berlanjut ke urutan berikutnya.
+function _pilihMcUrutWaktu_(pool, riwayat, hindari, salt, ijin, ym) {
   var kand = pool.filter(function (n) { return !hindari[_normNama_(n)]; });
   if (!kand.length) return '';
   var akhir = function (n) { return (riwayat['mc|' + _normNama_(n)] || {}).terakhir || 0; };
   kand.sort(function (a, b) {
     return akhir(a) - akhir(b) || ((pool.indexOf(a) + salt) % pool.length) - ((pool.indexOf(b) + salt) % pool.length);
   });
+  while (kand.length && ijin[_normNama_(kand[0])]) {
+    _catatRiwayat_(riwayat, ym - 1, 'MC', kand[0]);   // gilirannya dianggap lewat
+    kand.shift();
+  }
+  if (!kand.length) return '';
   hindari[_normNama_(kand[0])] = 1;
   return kand[0];
+}
+
+function _petugasIjin_(tanggal) {
+  var hasil = {};
+  if (!tanggal) return hasil;
+  var p = function (n) { return ('0' + n).slice(-2); };
+  var t = tanggal.getFullYear() + '-' + p(tanggal.getMonth() + 1) + '-' + p(tanggal.getDate());
+  IJIN_PETUGAS_.forEach(function (x) { if (t >= x.dari && t <= x.sampai) hasil[_normNama_(x.nama)] = 1; });
+  return hasil;
 }
 
 function _jadwalSusunanBulan_(bulan, tahun, acuan) {
@@ -2509,7 +2528,7 @@ function _susunBulan_(bulan, tahun, pool, riwayat, tersimpan, pakaiDraf, acuan) 
   var jadwal = _jadwalSusunanBulan_(bulan, tahun, acuan);
   var terpakai = {}, salt = tahun * 12 + bi, urutPemateri = 0;
   var hariN = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
-  function isiBaris(j) {
+  function isiBaris(j, i) {
     var c = j.cfg, s = tersimpan[c.acara] || {}, b;
     if (!pakaiDraf) {
       b = { mc: s['MC'] || '', pemateri: s['Mubalegh'] || '', pengisian1: s['Nasehat Pengisian'] || s['N. Pengisian 1'] || s['N. Pengisian 2'] || '', pengisian2: '', akhir: s['Nasehat Akhir'] || '' };
@@ -2520,7 +2539,7 @@ function _susunBulan_(bulan, tahun, pool, riwayat, tersimpan, pakaiDraf, acuan) 
       b = { mc: '', pemateri: '', pengisian1: '', pengisian2: '', akhir: '' };
       if (c.pengisian === 'tetap') { b.pengisian1 = pool.pengisianSambung[0] || ''; hindari[_normNama_(b.pengisian1)] = 1; }
       if (c.akhir === 'tetap') { b.akhir = pool.akhirSambung; hindari[_normNama_(b.akhir)] = 1; }
-      if (c.mc) b.mc = _pilihMcUrutWaktu_(pool.penerobos, riwayat, hindari, salt);
+      if (c.mc) b.mc = _pilihMcUrutWaktu_(pool.penerobos, riwayat, hindari, salt, _petugasIjin_(j.tanggal), (tahun * 100 + bi + 1) * 1000 + (i + 1) * 5);
       if (c.pemateri === 'keilmuan') {
         var kh = j.khusus || {};
         b.mc = kh.mc || ''; b.pemateri = kh.pemateri || ''; b.pengisian1 = kh.pengisian || '';
@@ -2563,7 +2582,7 @@ function _susunBulan_(bulan, tahun, pool, riwayat, tersimpan, pakaiDraf, acuan) 
   }
   var hasilMap = {};
   jadwal.forEach(function (j, i) {   // urut tanggal
-    var b = hasilMap[j.cfg.acara] = isiBaris(j);
+    var b = hasilMap[j.cfg.acara] = isiBaris(j, i);
     _catatRiwayat_(riwayat, (tahun * 100 + bi + 1) * 1000 + (i + 1) * 5, 'MC', b.mc, b.acara);   // MC: langsung dicatat, giliran lintas acara
   });
   var baris = jadwal.map(function (j) { return hasilMap[j.cfg.acara]; });
