@@ -2210,13 +2210,13 @@ function getPetugasAcaraList() {
 var KEIMAMAN_DESA_ = ['P. Setiyono', 'P. Agung Setiawan', 'P. Ali Agung'];
 // Aturan petugas disetujui Pak Agung 12 Des 2026:
 // - Nasehat Pengisian Sambung Desa hanya Wakil Imam Desa, bergiliran.
-// - Nasehat Pengisian Pengurus Total Desa: Tim 7 Desa tanpa P. Azhar (sudah jadi pemateri).
+// - Nasehat Pengisian Pengurus Total Desa: Tim 7 Desa tanpa P. Azhar (sudah jadi pemateri), ditambah P. Royan Nur dan Topan Dullah (Pak Agung 24 Des 2026).
 // - Nasehat Pengisian Donatur Desa: P. Pujiyanto, P. Suwono, P. Topan Hariyudi.
 // - Muda Mudi Desa: Nasehat Pengisian Ketua Muda Mudi Desa; Nasehat Akhir Keimaman Desa + P. Firdo Maulana.
 // - Ibu Ibu Sedesa: Nasehat Akhir Keimaman Desa bergantian; tiap Imam Kelompok 1x setahun saat kelompoknya
 //   ketempatan (tempat dibaca dari Jadwal Acara); Imam Dinoyo (tidak ketempatan) 1x saat acara di Candi Badut.
 var PENGISIAN_SAMBUNG_DESA_ = ['P. Agung Setiawan', 'P. Ali Agung'];
-var PENGISIAN_PENGURUS_TOTAL_ = ['P. Alim Muslimin', 'P. Yusuf Wahyudi', 'P. Pujiyanto', 'P. Topan Hariyudi', 'P. Suwono'];
+var PENGISIAN_PENGURUS_TOTAL_ = ['P. Alim Muslimin', 'P. Yusuf Wahyudi', 'P. Pujiyanto', 'P. Topan Hariyudi', 'P. Suwono', 'P. Royan Nur', 'Topan Dullah'];
 var PENGISIAN_DONATUR_ = ['P. Pujiyanto', 'P. Suwono', 'P. Topan Hariyudi'];
 var PENGISIAN_MUDA_MUDI_ = ['Podang Bin Nurhadi'];
 var AKHIR_MUDA_MUDI_TAMBAHAN_ = ['P. Firdo Maulana'];
