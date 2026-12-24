@@ -19,7 +19,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/ikon/ikon-192.png">
 <link rel="apple-touch-icon" href="/ikon/apple-touch-icon.png">
 <style>
-:root{--tua:#1d3e4f;--emas:#d8bb8c;--garis:#dbe4e8;--redup:#5b717c;--desa:#1f7a5c;--daerah:#2563a8;--pusat:#a8430f;--kelompok:#7a5a00;--mansuh:#c62828}
+:root{--tua:#1d3e4f;--emas:#d8bb8c;--garis:#dbe4e8;--redup:#5b717c;--desa:#ffc800;--daerah:#14c840;--pusat:#0a7dff;--kelompok:#ff2020;--mansuh:#c62828}
 *{box-sizing:border-box}
 body{margin:0;background:#f3f6f7;color:#20333d;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{background:var(--tua);color:#fff;border-bottom:4px solid var(--emas);padding:18px 16px}
@@ -35,7 +35,7 @@ button{font:inherit;cursor:pointer}
 .nav button:disabled{opacity:.35;cursor:default}
 button:focus-visible{outline:3px solid var(--emas);outline-offset:1px}
 .ket{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin:10px 0;font-size:13px;color:var(--redup)}
-.ket span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--w)}
+.ket span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;background:var(--w)}
 .desa{--w:var(--desa)}.daerah{--w:var(--daerah)}.pusat{--w:var(--pusat)}.kelompok{--w:var(--kelompok)}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--garis);border:1px solid var(--garis);border-radius:12px;overflow:hidden}
 .nh{background:#e9f0f3;color:var(--tua);font-weight:700;font-size:13px;text-align:center;padding:7px 0}
@@ -45,7 +45,7 @@ button:focus-visible{outline:3px solid var(--emas);outline-offset:1px}
 .tg{font-weight:700;font-size:15px;min-width:28px;height:28px;line-height:28px;text-align:center;border-radius:14px;padding:0 4px;white-space:nowrap}
 .ini .tg{background:var(--tua);color:#fff}
 .titik{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
-.titik i{width:9px;height:9px;border-radius:50%;background:var(--w)}
+.titik i{width:12px;height:12px;border-radius:50%;background:var(--w)}
 .chip{display:none}
 h3{margin:24px 0 8px;font-size:15px;color:var(--tua);display:flex;justify-content:space-between;gap:8px}
 h3 span{font-weight:400;color:var(--redup);font-size:13px}
@@ -55,20 +55,21 @@ h3 span{font-weight:400;color:var(--redup);font-size:13px}
 .tt{background:#e9f0f3;color:var(--tua);text-align:center;padding:10px 2px;font-size:13px}
 .tt b{display:block;font-size:23px;line-height:1.15}
 .hari>div:last-child{display:flex;flex-direction:column}
-.ac{flex:1;padding:10px 12px;border-left:5px solid var(--w)}
+.ac{flex:1;padding:10px 12px;border-left:7px solid var(--w)}
 .ac+.ac{border-top:1px solid var(--garis)}
 .ac b{font-size:16.5px}
 .ac div{font-size:14.5px;color:#3c525d;overflow-wrap:anywhere}
 .ac .pt{margin-top:5px;padding-top:5px;border-top:1px dashed var(--garis);font-size:14px}
 .pt span{color:var(--redup)}
 /* Acara dimansuh: kartu merah muda, label merah, nama dicoret. */
-.ac.mansuh{--w:var(--mansuh);background:#fdecea}
+.ac.mansuh{--w:#8e1010;background:#fdecea}
 .ac.mansuh>b,.chip.mansuh s{text-decoration:line-through;text-decoration-thickness:2px}
 .ac.mansuh>b{color:#7a2a24}
 .ac .lm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 5px;color:#a01f17;font-weight:700}
 .lm span{background:var(--mansuh);color:#fff;font-size:14px;font-weight:800;letter-spacing:.06em;border-radius:7px;padding:3px 10px}
-.chip.mansuh{--w:var(--mansuh);background:#fdecea}
-.titik i.mansuh{background:var(--mansuh);width:15px;height:15px;color:#fff;font:800 11px/15px sans-serif;text-align:center}
+.chip.mansuh{--w:#8e1010;background:#fdecea}
+/* Silang tanpa bulatan, supaya tidak tertukar dengan titik merah Kelompok. */
+.titik i.mansuh{background:none;width:14px;height:12px;color:#8e1010;font:900 20px/11px sans-serif;text-align:center}
 .lb{font-size:12px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:6px;white-space:nowrap;background:#f7eddb;color:#6d4b12}
 .pesan{text-align:center;padding:44px 12px;color:var(--redup)}
 .pesan button{margin-top:12px;border:0;border-radius:10px;background:var(--tua);color:#fff;padding:11px 20px}
@@ -86,8 +87,9 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
  .sel{min-height:112px;align-items:stretch;padding:6px}
  .tg{align-self:flex-start}
  .titik{display:none}
- .chip{display:block;font-size:12.5px;line-height:1.3;border-left:4px solid var(--w);background:#f3f6f7;border-radius:4px;padding:3px 5px;overflow-wrap:anywhere}
- .chip b{color:var(--w)}
+ .chip{display:block;font-size:12.5px;line-height:1.3;border-left:7px solid var(--w);background:#f3f6f7;border-radius:4px;padding:3px 5px;overflow-wrap:anywhere}
+ .chip b{color:var(--tua)}
+ .chip.mansuh b{color:var(--mansuh)}
 }
 </style>
 </head>
@@ -95,7 +97,7 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
 <header><div><h1>Kalender Kegiatan</h1><p>Desa Candi Badut</p></div></header>
 <main>
 <div class="nav"><button id="mundur" aria-label="Bulan sebelumnya" disabled>‹</button><h2 id="judul" aria-live="polite">&nbsp;</h2><button id="maju" aria-label="Bulan berikutnya" disabled>›</button></div>
-<div class="ket"><span class="desa">Desa</span><span class="daerah">Daerah</span><span class="pusat">Pusat</span><span class="kelompok">Sambung Kelompok</span></div>
+<div class="ket"><span class="kelompok">Kelompok</span><span class="desa">Desa</span><span class="daerah">Daerah</span><span class="pusat">Pusat</span></div>
 <details class="alarm"><summary>Pasang alarm di HP</summary><div>
 <p>HP mengingatkan 1 jam sebelum acara. Hilangkan centang pada acara yang tidak Anda ikuti.</p>
 <div class="pil" id="pil"></div>
@@ -117,7 +119,7 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
   function tgl(k) { var p = k.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
   function kunci(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function pendek(d) { return d.getDate() + ' ' + BLN[d.getMonth()].slice(0, 3); }
-  function tingkat(a) { return /^sambung kelompok$/i.test(a.nama) ? 'kelompok' : /pusat/i.test(a.nama) ? 'pusat' : /daerah/i.test(a.nama) ? 'daerah' : 'desa'; }
+  function tingkat(a) { return /^(sambung kelompok|pengajian akhir tahun)$/i.test(a.nama) ? 'kelompok' : /pusat/i.test(a.nama) ? 'pusat' : /daerah/i.test(a.nama) ? 'daerah' : 'desa'; }
   // Urutan dalam sehari: jam angka dipakai apa adanya, sebutan waktu diberi jam perkiraan.
   function urut(w) {
     var m = /^(\d{1,2})[.:](\d{2})/.exec(w); if (m) return m[1] * 60 + +m[2];
