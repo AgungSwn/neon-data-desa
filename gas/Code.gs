@@ -1620,7 +1620,7 @@ function getLaporanMultiBukanGiliran(params) {
   // SALAH SATU sesi (mis. Daerahan Pagi/Malam). Acara di ACARA_TIDAK_DIREKAP_
   // (mis. Sambung Kelompok, masih percobaan) tidak dihitung.
   var dikecualikan = (typeof ACARA_TIDAK_DIREKAP_ !== 'undefined') ? ACARA_TIDAK_DIREKAP_ : [];
-  var gabungHari = {}, urutan = [];
+  var gabungHari = {}, urutan = [], jenisInfaq = _jenisMap_();
   data.forEach(function(row) {
     var acara = String(row[1] || '').trim();
     var tanggalKey = normalisasiTanggalLaporan_(row[3]);
@@ -1631,7 +1631,9 @@ function getLaporanMultiBukanGiliran(params) {
     var g = gabungHari[k];
     if (!g) { g = gabungHari[k] = { row: row, status: [], infaq: [] }; urutan.push(k); }
     g.status.push(normalisasiStatusBukanGiliran_(row[6]));
-    g.infaq.push({ key: [String(row[9] || '').trim().toLowerCase(), String(row[10] || '').trim().toLowerCase()].join('|'),
+    // Acara Per Kelompok: infaq milik tiap kelompok, walau waktu & tempatnya tertulis sama.
+    var kelInfaq = jenisInfaq[sesiTeks_(acara).toLowerCase()] === SESI_TERPUSAT ? '' : sesiKelKey_(row[5]);
+    g.infaq.push({ key: [String(row[9] || '').trim().toLowerCase(), String(row[10] || '').trim().toLowerCase(), kelInfaq].join('|'),
       i1: parseFloat(row[7]) || 0, i2: parseFloat(row[8]) || 0 });
   });
   function statusHari(st) {
@@ -1863,7 +1865,7 @@ function getHistoriPresensiByAcara(acara) {
     });
   }
 
-  var groups = {};
+  var groups = {}, infaqKel = {}, perKelompok = _jenisAcara_(acara) !== SESI_TERPUSAT;
   data.forEach(function(row) {
     var acaraRow = String(row[1] || '').trim();
     if (acaraRow.toLowerCase() !== targetAcara) return;
@@ -1887,6 +1889,15 @@ function getHistoriPresensiByAcara(acara) {
         infaq2: parseFloat(row[8]) || 0,
         rows: []
       };
+      infaqKel[key] = {};
+    }
+    if (perKelompok) {   // Per Kelompok: jumlahkan infaq tiap kelompok (nilai non-nol pertama)
+      var ik = sesiKelKey_(row[5]), m = infaqKel[key];
+      if (!m[ik]) m[ik] = [0, 0];
+      if (!m[ik][0]) m[ik][0] = parseFloat(row[7]) || 0;
+      if (!m[ik][1]) m[ik][1] = parseFloat(row[8]) || 0;
+      groups[key].infaq1 = Object.keys(m).reduce(function(t, k) { return t + m[k][0]; }, 0);
+      groups[key].infaq2 = Object.keys(m).reduce(function(t, k) { return t + m[k][1]; }, 0);
     }
     var nama = String(row[4] || '').trim();
     if (!nama) return;
@@ -2819,6 +2830,26 @@ function _jenisAcara_(acara) {
   return _jenisMap_()[sesiTeks_(acara).toLowerCase()] === SESI_TERPUSAT ? SESI_TERPUSAT : SESI_PER_KELOMPOK;
 }
 
+/**
+ * Acara Per Kelompok yang sesinya tetap dibuka otomatis (kolom C "Sesi Otomatis" = Ya di sheet JenisAcara).
+ * Satu link dipakai semua kelompok, tetapi presensi & infaq tetap terpisah per kelompok.
+ */
+function _otomatisPerKelompokMap_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('JenisAcara');
+  var map = {};
+  if (!sh || sh.getLastRow() < 2 || sh.getLastColumn() < 3) return map;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function(r) {
+    var a = sesiTeks_(r[0]).toLowerCase();
+    if (a && sesiTeks_(r[1]) !== SESI_TERPUSAT && sesiTeks_(r[2]).toLowerCase() === 'ya') map[a] = true;
+  });
+  return map;
+}
+
+/** Jenis sesi yang dibuka lewat link: Terpusat, kecuali acara Per Kelompok yang sesinya otomatis. */
+function _jenisLink_(acara) {
+  return _otomatisPerKelompokMap_()[sesiTeks_(acara).toLowerCase()] ? SESI_PER_KELOMPOK : SESI_TERPUSAT;
+}
+
 function getJenisAcara(acara) {
   return _jenisAcara_(acara);
 }
@@ -3003,7 +3034,7 @@ function getSesiPresensi(acara, tanggal, jam, kelompok, token) {
       var L = _sesiResolveToken_(tokenLink);
       acara = L.acara; tanggal = L.tanggal; jam = L.jam;
     } catch (e) {}
-    jenis = SESI_TERPUSAT;
+    jenis = _jenisLink_(acara);
   } else {
     jenis = _jenisAcara_(acara);
   }
@@ -3140,7 +3171,7 @@ function simpanStatusJamaahSesi(p) {
       throw new Error('Keterangan Ijin wajib diisi untuk jamaah: ' + nama);
     }
 
-    var jenis = tokenLink ? SESI_TERPUSAT : _jenisAcara_(acara);
+    var jenis = tokenLink ? _jenisLink_(acara) : _jenisAcara_(acara);
     var terpusat = jenis === SESI_TERPUSAT;
     if (p.sumber === 'operator') _cekKelompokOperator_(_authOperator_(p.tokenLogin), terpusat, [p.kelompok]);
     var kelKey = terpusat ? '' : sesiKelKey_(p.kelompok);
@@ -3332,7 +3363,7 @@ function simpanDataPresensiSesi(formData) {
       }
     });
 
-    var jenis = tokenLink ? SESI_TERPUSAT : _jenisAcara_(acara);
+    var jenis = tokenLink ? _jenisLink_(acara) : _jenisAcara_(acara);
     if (formData.sumber === 'operator') {
       _cekKelompokOperator_(_authOperator_(formData.tokenLogin), jenis === SESI_TERPUSAT,
         (data || []).map(function(d) { return d && d.kelompok; }));
@@ -3410,7 +3441,7 @@ function simpanInfaqSesiPresensi(acara, tanggal, jam, infaq1, infaq2, kelompok, 
       var L = _sesiResolveToken_(tokenLink);
       acara = L.acara; tanggal = L.tanggal; jam = L.jam;
     }
-    var jenis = tokenLink ? SESI_TERPUSAT : _jenisAcara_(acara);
+    var jenis = tokenLink ? _jenisLink_(acara) : _jenisAcara_(acara);
     var kelKey = jenis === SESI_TERPUSAT ? '' : sesiKelKey_(kelompok);
     if (jenis !== SESI_TERPUSAT && !kelKey) return { ada: false, pesan: 'Pilih kelompok untuk mengisi infaq.' };
 
@@ -5841,11 +5872,11 @@ function simpanSusunanKepengurusan(data) {
 // Setiap hari sekitar pukul 00.01, acara TERPUSAT yang ada di jadwal hari itu
 // otomatis dibukakan sesinya (sama seperti tombol "Buka sesi & link operator").
 // Sesi yang sudah ada tidak digandakan. Acara Per Kelompok dilewati karena
-// operatornya membuat sesi sendiri. Dinyalakan/dimatikan dari tab Jadwal (HP).
+// operatornya membuat sesi sendiri, kecuali kolom "Sesi Otomatis" di JenisAcara berisi Ya. Dinyalakan/dimatikan dari tab Jadwal (HP).
 // =====================================================================
 function _bukaSesiJadwalRentang_(dari, sampai) {
   var hasil = { dibuka: [], sudahAda: [], dilewati: [] };
-  var linkLama = _linkBaca_(), jenisMap = _jenisMap_();
+  var linkLama = _linkBaca_(), jenisMap = _jenisMap_(), otomatisKel = _otomatisPerKelompokMap_();
   getJadwalList().forEach(function (j) {
     var tgl = String(j.tanggal || '').slice(0, 10);
     if (!tgl || tgl < dari || tgl > sampai) return;
@@ -5853,7 +5884,7 @@ function _bukaSesiJadwalRentang_(dari, sampai) {
     var jenis = jenisMap[sesiTeks_(j.namaAcara).toLowerCase()];
     // Acara khusus yang jenisnya belum diatur dianggap Terpusat (satu tempat, satu waktu).
     if (!jenis && /^KHUSUS-/.test(String(j.idAcara || ''))) jenis = SESI_TERPUSAT;
-    if (jenis !== SESI_TERPUSAT) { hasil.dilewati.push(label + ' (Per Kelompok)'); return; }
+    if (jenis !== SESI_TERPUSAT && !otomatisKel[sesiTeks_(j.namaAcara).toLowerCase()]) { hasil.dilewati.push(label + ' (Per Kelompok)'); return; }
     var jam = sesiTeks_(normalisasiJamPresensi_(j.waktu));
     if (!jam) { hasil.dilewati.push(label + ' (waktu kosong)'); return; }
     if (!sesiTeks_(j.tempat)) { hasil.dilewati.push(label + ' (tempat kosong)'); return; }
