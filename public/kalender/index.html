@@ -50,6 +50,9 @@ button:focus-visible{outline:3px solid var(--emas);outline-offset:1px}
 .titik{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .titik i{width:12px;height:12px;border-radius:50%;background:var(--w)}
 .chip{display:none}
+#lanjut{margin-top:34px;padding-top:22px;border-top:4px solid var(--emas)}
+#lanjut h2{margin:0 0 12px;font-size:20px;text-align:center;color:var(--tua)}
+#lanjut h2 small{display:block;font-size:13px;font-weight:400;color:var(--redup)}
 h3{margin:24px 0 8px;font-size:15px;color:var(--tua);display:flex;justify-content:space-between;gap:8px}
 h3 span{font-weight:400;color:var(--redup);font-size:13px}
 .hari{display:grid;grid-template-columns:62px minmax(0,1fr);background:#fff;border:1px solid var(--garis);border-radius:12px;margin-bottom:8px;overflow:hidden;scroll-margin-top:10px}
@@ -139,12 +142,16 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
       (a.materi ? '<div>Materi: ' + esc(a.materi) + '</div>' : '') + (a.keterangan && !mansuh(a) ? '<div>' + esc(a.keterangan) + '</div>' : '') +
       (pt.length ? '<div class="pt">' + pt.map(function (p) { return '<div><span>' + p[0] + ':</span> ' + esc(p[1]) + '</div>'; }).join('') + '</div>' : '') + '</div>';
   }
+  function judul(d) { return BLN[d.bulan - 1] + ' ' + d.tahun + '<small>' + pendek(tgl(d.awal)) + ' sampai ' + pendek(tgl(d.akhir)) + ' ' + d.akhir.slice(0, 4) + '</small>'; }
   function gambar(d) {
     if (d.akhir < d.hariIni) { history.replaceState(null, '', location.pathname); return muat(); }   // bulan yang sudah lewat -> bulan ini
     kini = d;
-    $('judul').innerHTML = BLN[d.bulan - 1] + ' ' + d.tahun + '<small>' + pendek(tgl(d.awal)) + ' sampai ' + pendek(tgl(d.akhir)) + ' ' + d.akhir.slice(0, 4) + '</small>';
+    $('judul').innerHTML = judul(d);
     $('mundur').disabled = d.awal <= d.hariIni;
     $('maju').disabled = d.tahun >= +d.hariIni.slice(0, 4) + 2 && d.bulan === 12;
+    $('isi').innerHTML = isiBulan(d);
+  }
+  function isiBulan(d) {
     var per = {}, grid = '', daftar = '', hr = tgl(d.awal), akhir = tgl(d.akhir), n = 0;
     d.acara.forEach(function (a) { (per[a.tanggal] = per[a.tanggal] || []).push(a); });
     while (hr <= akhir) {
@@ -161,7 +168,20 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
       n++;
       if (minggu) daftar += '<h3>Minggu Ke-' + n + '<span>' + pendek(mulai) + ' sampai ' + pendek(new Date(hr.getFullYear(), hr.getMonth(), hr.getDate() - 1)) + '</span></h3>' + minggu;
     }
-    $('isi').innerHTML = '<div class="grid">' + HARI.map(function (h) { return '<div class="nh">' + h.slice(0, 3) + '</div>'; }).join('') + grid + '</div>' + (daftar || '<div class="pesan">Tidak ada kegiatan lagi di bulan ini.</div>');
+    return '<div class="grid">' + HARI.map(function (h) { return '<div class="nh">' + h.slice(0, 3) + '</div>'; }).join('') + grid + '</div>' + (daftar || '<div class="pesan">Tidak ada kegiatan lagi di bulan ini.</div>');
+  }
+  // Bulan berjalan tinggal sedikit kegiatan (dimansuh tidak dihitung): bulan berikutnya ikut tampil di bawahnya.
+  var SISA_SEDIKIT = 3;
+  function perluLanjut(d) {
+    return d.awal <= d.hariIni && d.hariIni <= d.akhir && d.acara.filter(function (a) { return !mansuh(a); }).length <= SISA_SEDIKIT;
+  }
+  function lanjut(d, no) {
+    var b = new Date(d.tahun, d.bulan, 1);
+    ambil(b.getMonth() + 1, b.getFullYear()).then(function (v) {
+      if (no !== nomor) return;
+      $('isi').insertAdjacentHTML('beforeend', '<section id="lanjut"><h2>' + judul(v) + '</h2>' + isiBulan(v) + '</section>');
+      pilihan(v);
+    }).catch(function (e) { if (window.console) console.error(e); });   // bulan berjalan tetap tampil
   }
   // Pilihan acara untuk alarm: yang TIDAK dicentang dikirim, supaya acara baru otomatis ikut.
   var lepas = {};
@@ -176,12 +196,22 @@ footer{text-align:center;font-size:13px;color:var(--redup);margin-top:26px}
     tautan();
   }
   $('pil').onchange = function (e) { lepas[e.target.value] = !e.target.checked; tautan(); };
+  function ambil(b, t) {
+    return fetch('/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ f: 'getKalenderKegiatan', a: b ? [b, t] : [] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.e); return j.v; });
+  }
   function muat(b, t) {
     var no = ++nomor;
     $('mundur').disabled = $('maju').disabled = true;
-    fetch('/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ f: 'getKalenderKegiatan', a: b ? [b, t] : [] }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { if (no !== nomor) return; if (!j.ok) throw new Error(j.e); gambar(j.v); pilihan(j.v); })
+    ambil(b, t)
+      .then(function (v) {
+        if (no !== nomor) return;
+        gambar(v);
+        if (no !== nomor) return;   // gambar() memuat ulang bila bulannya sudah lewat
+        pilihan(v);
+        if (perluLanjut(v)) lanjut(v, no);
+      })
       .catch(function (e) {
         if (no !== nomor) return;
         $('isi').innerHTML = '<div class="pesan">Kalender belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.<br><button id="ulang">Coba lagi</button></div>';
